@@ -117,7 +117,7 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
       if (ctx.isDesktop) ...[
         _buildSearchBar(ctx).size(w: 300),
         if (shouldShowFilterButton) _buildFilterButton(ctx),
-        if (activeIsServerSide) _buildRefreshButton(ctx),
+        if (activeIsServerSide || widget.onRefresh != null) _buildRefreshButton(ctx, serverSide: activeIsServerSide),
       ] else ...[
         Row(
           spacing: 8,
@@ -298,13 +298,16 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
     return '${lines.take(maxLines).join('\n')}\n+${lines.length - maxLines} more';
   }
 
-  Widget _buildRefreshButton(BuildContext ctx) {
+  Widget _buildRefreshButton(BuildContext ctx, {required bool serverSide}) {
     return TButton(
       type: TButtonType.surface,
       size: TButtonSize.fromInputSize(TInputSize.sm),
       icon: HugeIcons.strokeRoundedRefresh01,
       tooltip: 'Refresh',
-      onPressed: (_) => (currentTab == 0 ? _listController : _archiveListController).handleRefresh(),
+      onPressed: (_) {
+        if (serverSide) (currentTab == 0 ? _listController : _archiveListController).handleRefresh();
+        widget.onRefresh?.call();
+      },
     );
   }
 
@@ -322,7 +325,8 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
     );
     final field = TTextField(
       key: const ValueKey('crud_table_search_field'),
-      value: listController.value.search,
+      // One field searches the tab on show: it holds that tab's search, not the other's.
+      value: currentTab == 0 ? listController.value.search : archiveListController.value.search,
       theme: theme,
       placeholder: widget.config.effectiveSearchPlaceholder,
       onValueChanged: (String? input) {

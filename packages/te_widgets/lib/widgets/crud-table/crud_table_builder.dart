@@ -83,6 +83,8 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
                     expandOnRowTap: false,
                     builder: widget.expandedBuilder ?? (ctx, item, index) => _defaultDetails(ctx, headers, item, index),
                     createBuilder: _buildInlineCreateBuilder(),
+                    // The create panel is titled like the button that opened it ("New vehicle"), not a generic "Create".
+                    createTitle: (_) => widget.config.effectiveAddButtonText,
                     itemTitle: widget.itemTitle,
                     itemSubTitle: widget.itemSubTitle,
                     itemDescription: widget.itemDescription,
@@ -338,6 +340,9 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
     if (widget.onArchive != null && _crudVisible(_perms?.archive)) {
       count++;
     }
+    if (deletesActive && _crudVisible(_perms?.delete)) {
+      count++;
+    }
 
     count += widget.config.activeActions.length;
 
@@ -350,6 +355,7 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
     if (canView && _crudVisible(_perms?.view)) total++;
     if (canEdit && _crudVisible(_perms?.edit)) total++;
     if (widget.onArchive != null && _crudVisible(_perms?.archive)) total++;
+    if (deletesActive && _crudVisible(_perms?.delete)) total++;
     total += widget.config.activeActions.length;
 
     return total <= 3 ? total : 3;
@@ -399,6 +405,21 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
         onTap: () {}, // enabled so the button shows hover; the wrap popover handles the tap
         wrap: (button) => TPopoverService.confirmArchive(context,
             name: widget.itemTitle?.call(item), onConfirm: () => handleArchive(item), child: button),
+      ));
+    }
+
+    if (deletesActive && _crudVisible(_perms?.delete) && canPerformActionSync(item, widget.config.canDelete, key: 'delete')) {
+      buttons.add(TButtonGroupItem(
+        tooltip: 'Delete',
+        semanticIdentifier: 'row-action-delete',
+        icon: HugeIcons.strokeRoundedDelete02,
+        color: theme.danger,
+        showFlat: true,
+        permission: _perms?.delete,
+        onDenied: _crudDenied(_perms?.delete),
+        onTap: () {}, // enabled so the button shows hover; the wrap popover handles the tap
+        wrap: (button) => TPopoverService.confirmDelete(context,
+            name: widget.itemTitle?.call(item), onConfirm: () => handleDelete(item, _listController), child: button),
       ));
     }
 
@@ -494,8 +515,8 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
         permission: _perms?.delete,
         onDenied: _crudDenied(_perms?.delete),
         onTap: () {}, // enabled so the button shows hover; the wrap popover handles the tap
-        wrap: (button) =>
-            TPopoverService.confirmDelete(context, name: widget.itemTitle?.call(item), onConfirm: () => handleDelete(item), child: button),
+        wrap: (button) => TPopoverService.confirmDelete(context,
+            name: widget.itemTitle?.call(item), onConfirm: () => handleDelete(item, _archiveListController), child: button),
       ));
     }
 

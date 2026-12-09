@@ -98,6 +98,11 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
   /// Callback for loading active items (for server-side).
   final TLoadListener<T>? onLoad;
 
+  /// Called by the top bar's Refresh button, beside the search. A client-side list (one given [items] / [archivedItems]) shows the button only
+  /// with this, and the caller re-reads the data and passes the new items in. A server-side list always shows it and re-reads its current tab
+  /// itself; this then reloads anything else the page shows with it (e.g. metric totals).
+  final VoidCallback? onRefresh;
+
   /// Function to extract the unique key for an item.
   final ItemKeyAccessor<T, K>? itemKey;
 
@@ -253,6 +258,7 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
     required this.headers,
     this.items,
     this.onLoad,
+    this.onRefresh,
     this.itemKey,
     this.itemChildren,
     this.archivedItems,
@@ -733,7 +739,11 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
   /// Whether the View action is available: an explicit [onView] or expandable details to open.
   bool get canView => widget.onView != null || widget.expandedBuilder != null || widget.expandedDetails?.builder != null;
   bool get canEdit => widget.editForm != null && widget.onEdit != null;
-  bool get hasActiveActions => canView || canEdit || widget.onArchive != null || widget.config.activeActions.isNotEmpty;
+
+  /// Without an archive, deleting removes an active row: Delete is one of its actions (with an archive it is the archived rows' "delete permanently").
+  bool get deletesActive => widget.onDelete != null && widget.onArchive == null;
+
+  bool get hasActiveActions => canView || canEdit || widget.onArchive != null || deletesActive || widget.config.activeActions.isNotEmpty;
   bool get hasArchiveActions => canView || widget.onRestore != null || widget.onDelete != null || widget.config.archiveActions.isNotEmpty;
 
   /// Inferred or explicit filter definitions for the table.

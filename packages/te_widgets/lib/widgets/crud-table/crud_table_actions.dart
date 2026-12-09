@@ -128,12 +128,13 @@ extension _TCrudTableActionsExt<T, K, F extends TFormBase> on _TCrudTableState<T
     });
   }
 
-  /// Runs the delete action; confirmation is shown by a popover around the row button.
-  Future<void> handleDelete(T item) {
+  /// Runs the delete action on a row of [controller] (the active list when there is no archive, else the archive); confirmation is shown by a
+  /// popover around the row button.
+  Future<void> handleDelete(T item, TListController<T, K> controller) {
     return _performAction(() async {
       final success = await widget.onDelete!(item);
       if (success == true) {
-        await _animatedRemove(_archiveListController, item);
+        await _animatedRemove(controller, item);
         _permissionCache.remove(item);
       }
     });
