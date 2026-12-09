@@ -588,6 +588,13 @@ class _TSelectState<T, V, K> extends State<TSelect<T, V, K>>
   }
 
   @override
+  void onFocusChanged(bool hasFocus) {
+    // A blur while the list is still opening is not the user leaving: the field keeps its focus, so what is typed goes to the search.
+    if (!hasFocus && widget.filterable && !widget.readOnly && keepFocusWhileOpening()) return;
+    super.onFocusChanged(hasFocus);
+  }
+
+  @override
   void onListStateChanged() {
     super.onListStateChanged();
     _itemHeights.clear();

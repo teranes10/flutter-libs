@@ -438,6 +438,9 @@ class _TButtonState extends State<TButton> with SingleTickerProviderStateMixin {
 
     if (_isLoading || _authDisabled || (widget.onPressed == null && widget.onTap == null && widget.onChanged == null)) return;
 
+    // A popover around this button (a confirm, a menu) opens on it: the press may come from a keyboard or a screen reader, with no pointer.
+    const TTriggerPressedNotification().dispatch(context);
+
     _pressController.forward().then((_) {
       if (mounted) _pressController.reverse();
     });

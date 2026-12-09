@@ -477,6 +477,13 @@ class _TMultiSelectState<T, V, K> extends State<TMultiSelect<T, V, K>>
   }
 
   @override
+  void onFocusChanged(bool hasFocus) {
+    // A blur while the list is still opening is not the user leaving: the field keeps its focus, so what is typed goes to the search.
+    if (!hasFocus && widget.filterable && !widget.readOnly && keepFocusWhileOpening()) return;
+    super.onFocusChanged(hasFocus);
+  }
+
+  @override
   void onListStateChanged() {
     super.onListStateChanged();
     _itemHeights.clear();
@@ -500,7 +507,16 @@ class _TMultiSelectState<T, V, K> extends State<TMultiSelect<T, V, K>>
       }
     }
 
-    final selectedKeys = widget.itemValue == null ? value.map((x) => listController.itemKey(x as T)).toList() : (value as List<K>);
+    final selectedKeys = widget.itemValue == null
+        ? value.map((x) => listController.itemKey(x as T)).toList()
+        : value is List<K>
+            ? value as List<K>
+            // values that are not the keys (e.g. an enum keyed by name): find each value's item among the local items
+            : [
+                for (final v in value)
+                  if ((widget.items ?? const []).where((i) => widget.itemValue!(i) == v).firstOrNull case final i?)
+                    listController.itemKey(i),
+              ];
     final selectedKeySet = LinkedHashSet<K>.from(selectedKeys);
     if (!selectedKeySet.equalsEach(listController.selectedKeys)) {
       listController.updateSelectionState(selectedKeySet);

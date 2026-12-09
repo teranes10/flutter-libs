@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:te_widgets/te_widgets.dart';
@@ -45,6 +46,9 @@ mixin TPopupStateMixin<T extends StatefulWidget> on State<T> {
   final GlobalKey _contentKey = GlobalKey();
 
   bool _isOverlayVisible = false;
+
+  /// Runs for a moment after the popup opens (see [keepFocusWhileOpening]).
+  Timer? _opening;
 
   /// Whether the popup persists when tapping outside (defaults to false).
   bool get persistent => false;
@@ -97,6 +101,8 @@ mixin TPopupStateMixin<T extends StatefulWidget> on State<T> {
   /// Shows the popup.
   void showPopup(BuildContext context) {
     if (_widget.disabled || isPopupShowing) return;
+    _opening?.cancel();
+    _opening = Timer(const Duration(milliseconds: 500), () {});
     if (effectivePopupMode == TPopupMode.page) {
       _isOverlayVisible = true;
       _widget.onShow?.call();
@@ -139,6 +145,25 @@ mixin TPopupStateMixin<T extends StatefulWidget> on State<T> {
       _isOverlayVisible = false;
       _widget.onHide?.call();
     }
+  }
+
+  /// For a popup opened from a text field (a searchable select): call it when the field loses focus. On the web, with semantics on, mounting
+  /// the overlay can drop the field's text input for a moment, which the browser reports as a blur, so the field could not be typed into.
+  /// A blur within the first moment of opening is that, not the user leaving: this gives the field its focus back after the frame and
+  /// returns true (the caller then ignores the blur). Later blurs return false.
+  bool keepFocusWhileOpening() {
+    if (!isPopupShowing || !(_opening?.isActive ?? false)) return false;
+    final node = (this as TFocusStateMixin).focusNode;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && isPopupShowing && !node.hasFocus) node.requestFocus();
+    });
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _opening?.cancel();
+    super.dispose();
   }
 
   /// Toggles popup visibility.

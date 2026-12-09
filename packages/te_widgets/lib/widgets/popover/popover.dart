@@ -10,6 +10,12 @@ import 'package:te_widgets/widgets/menu/menu_root_trigger.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 /// Controller to programmatically show, hide, or toggle a [TPopover].
+/// Sent by a [TButton] when it is pressed, however that happened: pointer, keyboard, or an accessibility (semantics) tap. A tap-mode [TPopover]
+/// around the button opens or closes on it, so a popover trigger works for screen readers and keyboards too, not only for a pointer.
+class TTriggerPressedNotification extends Notification {
+  const TTriggerPressedNotification();
+}
+
 class TPopoverController extends ChangeNotifier {
   final OverlayPortalController _portalController = OverlayPortalController();
 
@@ -223,6 +229,28 @@ class _TPopoverState extends State<TPopover> {
     }
   }
 
+  /// A pointer tap on the trigger, toggled after the event has been dispatched: a [TButton] trigger reports the same tap synchronously while it
+  /// is dispatched ([TTriggerPressedNotification]), and then it is that report which toggles, once. Nor does it toggle when something else
+  /// (the barrier, a close button) already opened or closed the popover during the same tap.
+  bool _pointerTapPending = false;
+
+  void _onPointerTap() {
+    _pointerTapPending = true;
+    final wasShowing = _controller.isShowing;
+    scheduleMicrotask(() {
+      if (!mounted || !_pointerTapPending) return;
+      _pointerTapPending = false;
+      if (_controller.isShowing == wasShowing) _toggle();
+    });
+  }
+
+  bool _onTriggerPressed(TTriggerPressedNotification _) {
+    if (widget.triggerMode != TMenuTriggerMode.tap) return false;
+    _pointerTapPending = false;
+    _toggle();
+    return true;
+  }
+
   void _onEnter() {
     if (widget.triggerMode == TMenuTriggerMode.hover) {
       _isHovered = true;
@@ -408,10 +436,10 @@ class _TPopoverState extends State<TPopover> {
             final down = _downPosition;
             _downPosition = null;
             if (widget.triggerMode == TMenuTriggerMode.tap && down != null && (e.position - down).distance < kTouchSlop) {
-              _toggle();
+              _onPointerTap();
             }
           },
-          child: widget.child,
+          child: NotificationListener<TTriggerPressedNotification>(onNotification: _onTriggerPressed, child: widget.child),
         ),
       ),
     );
