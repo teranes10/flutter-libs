@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-09
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`te_widgets` - `v4.7.4`](#te_widgets---v474)
+
+---
+
+#### `te_widgets` - `v4.7.4`
+
+ - **FIX**(te_widgets): keep the glass background photo out of semantics. ([1e1f9092](https://github.com/teranes10/flutter-libs/commit/1e1f9092860f620f6767591c2ffa5466a8fc714a))
+
+
 ## 2026-11-27
 
 ### Changes

@@ -1,3 +1,7 @@
+## 4.7.4
+
+ - **FIX**(te_widgets): keep the glass background photo out of semantics. ([1e1f9092](https://github.com/teranes10/flutter-libs/commit/1e1f9092860f620f6767591c2ffa5466a8fc714a))
+
 ## 4.7.3
 
  - **FIX**(te_widgets): keep focus inside an open popover when its owner rebuilds. ([5bcbe8a0](https://github.com/teranes10/flutter-libs/commit/5bcbe8a01e62794f4b731c39d3e17fcfc4df5025))
