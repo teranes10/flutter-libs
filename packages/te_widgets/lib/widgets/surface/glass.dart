@@ -702,12 +702,17 @@ class _TGlassBackgroundState extends ConsumerState<TGlassBackground> with Single
             filterQuality: FilterQuality.medium,
             frameBuilder: fade(450))
         : null;
+    // Decorative only: excluded from semantics. Left in, the photo is a screen-sized "image" node, and on the web (semantics on) that node
+    // sits above the page and takes every pointer event meant for a platform view below it (a Google map stopped panning, zooming and
+    // taking clicks).
     final image = state.glassStatic && (real != null || hash != null || thumb != null || loading)
-        ? Stack(fit: StackFit.expand, children: [
-            if (hash != null) TBlurHashView(key: const ValueKey('glass-blurhash'), hash: hash),
-            if (thumb != null) thumb,
-            if (real != null) real,
-          ])
+        ? ExcludeSemantics(
+            child: Stack(fit: StackFit.expand, children: [
+              if (hash != null) TBlurHashView(key: const ValueKey('glass-blurhash'), hash: hash),
+              if (thumb != null) thumb,
+              if (real != null) real,
+            ]),
+          )
         : null;
     final tweaks = state.glassTweaks;
     _speedScale = tweaks.driftSpeed;
