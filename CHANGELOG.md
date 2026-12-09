@@ -15,6 +15,29 @@ Packages with breaking changes:
 
 Packages with other changes:
 
+ - [`te_widgets` - `v4.8.0`](#te_widgets---v480)
+
+---
+
+#### `te_widgets` - `v4.8.0`
+
+ - **FEAT**(te_widgets): forms with changing sections, display values in tables, option tile action. ([6015476b](https://github.com/teranes10/flutter-libs/commit/6015476b24ebf190e54fb75f2a026c0bd28935ef))
+ - **FIX**(te_widgets): searchable selects keep focus while opening; popovers open for keyboard and screen readers. ([89b89097](https://github.com/teranes10/flutter-libs/commit/89b89097a4ed2f1f85aca7bf72a95caf2da3b24a))
+ - **FEAT**(te_widgets): crud table refresh, delete of active rows, titled create panel, per-tab search. ([1a0c3980](https://github.com/teranes10/flutter-libs/commit/1a0c3980740e5ed2a9d8b56c2af7071e38b89012))
+
+
+## 2026-12-09
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
  - [`te_widgets` - `v4.7.4`](#te_widgets---v474)
 
 ---
