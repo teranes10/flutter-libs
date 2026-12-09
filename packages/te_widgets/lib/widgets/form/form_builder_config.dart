@@ -23,6 +23,10 @@ abstract class TFormBase {
   /// Optional list of tabs for tabbed/sub-form layouts.
   List<TFormTab>? get tabs => null;
 
+  /// Fires when [tabs] (or [fields]) change shape, e.g. a step appears or goes away: the builder rebuilds and reads them again.
+  /// Null (the default) for a form whose sections never change.
+  Listenable? get structureChanges => null;
+
   /// Default layout type for forms with sub-forms.
   ///
   /// Use [TFormType.horizontalStepper] or [TFormType.verticalStepper] when

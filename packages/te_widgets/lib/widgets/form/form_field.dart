@@ -77,6 +77,14 @@ class TFormField<T> {
     _callback = callback;
   }
 
+  Object? Function()? _display;
+
+  /// How the value reads where it is shown, not edited (e.g. a table cell): "40 × 30 × 25 cm" rather than the bare value. Null = the value itself.
+  TFormField<T> display(Object? Function() text) {
+    _display = text;
+    return this;
+  }
+
   /// Sets the responsive size of the field.
   ///
   /// - [md]: Medium screen size (required, 1-12 columns)

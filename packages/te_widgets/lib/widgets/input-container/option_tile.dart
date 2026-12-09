@@ -67,6 +67,9 @@ class TOptionTile extends StatelessWidget {
   /// Hover text with more detail. Defaults to [description] for a vertical tile.
   final String? tooltip;
 
+  /// A small button above the indicator (horizontal tiles only), e.g. Edit on the chosen option. It takes its own taps.
+  final Widget? action;
+
   /// Creates an option tile.
   const TOptionTile({
     super.key,
@@ -81,6 +84,7 @@ class TOptionTile extends StatelessWidget {
     this.focusNode,
     this.direction = Axis.horizontal,
     this.tooltip,
+    this.action,
   });
 
   bool get _vertical => direction == Axis.vertical;
@@ -165,7 +169,15 @@ class TOptionTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            _buildIndicator(colors, accent),
+            if (action == null)
+              _buildIndicator(colors, accent)
+            else
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 4,
+                children: [action!, _buildIndicator(colors, accent)],
+              ),
           ],
         ),
       ),
