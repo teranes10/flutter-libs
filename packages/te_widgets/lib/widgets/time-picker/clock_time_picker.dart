@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:te_widgets/te_widgets.dart';
 
@@ -20,6 +21,10 @@ class TClockTimePicker extends StatefulWidget {
   /// Optional height constraint.
   final double? height;
 
+  /// One flat row above the dial (`HH : MM  AM|PM`) whatever the orientation, sized to [width] / [height]: for the clock sitting beside a
+  /// calendar (the date-time picker on a wide screen).
+  final bool flat;
+
   /// Creates a clock time picker.
   const TClockTimePicker({
     super.key,
@@ -27,6 +32,7 @@ class TClockTimePicker extends StatefulWidget {
     required this.onTimeChanged,
     this.width,
     this.height,
+    this.flat = false,
   });
 
   @override
@@ -35,12 +41,23 @@ class TClockTimePicker extends StatefulWidget {
 
 class _TClockTimePickerState extends State<TClockTimePicker> {
   late TimeOfDay _selectedTime;
+
+  bool get _glass => TGlassStyle.resolve(context) != null;
   _Mode _mode = _Mode.hour;
 
   @override
   void initState() {
     super.initState();
     _selectedTime = widget.initialTime;
+  }
+
+  /// The host may change the time while the clock is shown (a new value from outside, another date picked): follow it.
+  @override
+  void didUpdateWidget(covariant TClockTimePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTime != oldWidget.initialTime && widget.initialTime != _selectedTime) {
+      _selectedTime = widget.initialTime;
+    }
   }
 
   void _handleTimeChanged(TimeOfDay time) {
@@ -55,36 +72,59 @@ class _TClockTimePickerState extends State<TClockTimePicker> {
     _handleTimeChanged(_selectedTime.replacing(hour: newHour));
   }
 
-  Widget _buildModeButton(ColorScheme colors, String text, _Mode mode) {
+  /// Hour, minute and AM/PM in one compact row; AM/PM is one button that flips on a tap.
+  Widget _buildFlatTimeDisplay(ColorScheme colors) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildModeButton(colors, _selectedTime.hourOfPeriod.toString().padLeft(2, '0'), _Mode.hour, fontSize: 22),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4),
+          child: Text(':', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
+        ),
+        _buildModeButton(colors, _selectedTime.minute.toString().padLeft(2, '0'), _Mode.minute, fontSize: 22),
+        const SizedBox(width: 10),
+        _buildPeriodButton(colors, fontSize: 15),
+      ],
+    );
+  }
+
+  Widget _buildModeButton(ColorScheme colors, String text, _Mode mode, {double fontSize = 30}) {
     final bool isSelected = _mode == mode;
     return InkWell(
       onTap: () {
         setState(() => _mode = mode);
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        decoration: BoxDecoration(color: isSelected ? colors.primary : colors.surface, borderRadius: BorderRadius.circular(8)),
+        padding: EdgeInsets.symmetric(horizontal: fontSize < 30 ? 10 : 16, vertical: 4),
+        // Glass: an unselected box is a light tint over the glass pane, not an opaque surface slab.
+        decoration: BoxDecoration(
+            color: isSelected ? colors.primary : (_glass ? colors.onSurface.withAlpha(18) : colors.surface),
+            borderRadius: BorderRadius.circular(8)),
         child: Text(text,
-            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500, color: isSelected ? colors.onPrimary : colors.onSurface)),
+            style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w500, color: isSelected ? colors.onPrimary : colors.onSurface)),
       ),
     );
   }
 
-  Widget _buildPeriodButton(ColorScheme colors) {
+  Widget _buildPeriodButton(ColorScheme colors, {double fontSize = 20}) {
     return InkWell(
+      key: const ValueKey('clock-period'),
       onTap: _togglePeriod,
+      borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: fontSize < 20 ? 10 : 16, vertical: 8),
         decoration: BoxDecoration(border: Border.all(color: colors.outline), borderRadius: BorderRadius.circular(8)),
         child: Text(
           _selectedTime.period == DayPeriod.am ? 'AM' : 'PM',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: colors.onSurface),
+          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold, color: colors.onSurface),
         ),
       ),
     );
   }
 
   bool _shouldUseLandscapeLayout() {
+    if (widget.flat) return false;
     // If width and height are provided, use them to determine orientation
     if (widget.width != null && widget.height != null) {
       return widget.width! > widget.height!;
@@ -104,7 +144,10 @@ class _TClockTimePickerState extends State<TClockTimePicker> {
 
     double dialSize;
 
-    if (useLandscapeLayout) {
+    if (widget.flat) {
+      dialSize = math.min(availableWidth - 16, availableHeight - 72); // the flat row + gap above
+      return dialSize.clamp(160.0, 220.0); // beside a calendar: kept compact
+    } else if (useLandscapeLayout) {
       // In landscape: account for time display width (~200px) + padding
       double timeDisplayWidth = 200;
       double maxDialWidth = availableWidth - timeDisplayWidth - 64; // 64 for padding
@@ -214,7 +257,11 @@ class _TClockTimePickerState extends State<TClockTimePicker> {
     final colors = context.colors;
     final bool useLandscapeLayout = _shouldUseLandscapeLayout();
     final double dialSize = _calculateDialSize();
-    final Widget timeDisplay = useLandscapeLayout ? _buildLandscapeTimeDisplay(colors) : _buildPortraitTimeDisplay(colors);
+    final Widget timeDisplay = widget.flat
+        ? _buildFlatTimeDisplay(colors)
+        : useLandscapeLayout
+            ? _buildLandscapeTimeDisplay(colors)
+            : _buildPortraitTimeDisplay(colors);
 
     final Widget dial = SizedBox(
       width: dialSize,
@@ -242,7 +289,7 @@ class _TClockTimePickerState extends State<TClockTimePicker> {
         mainAxisSize: MainAxisSize.min,
         children: [
           timeDisplay,
-          const SizedBox(height: 32),
+          SizedBox(height: widget.flat ? 16 : 32),
           Flexible(child: dial),
         ],
       );
@@ -451,6 +498,9 @@ class _DialState extends State<_Dial> {
   }
 
   void _handleTapUp(TapUpDetails details) {
+    // An accessibility "tap" (e.g. a click on the web with semantics on) reports the dial's CENTRE, which has no angle: it would always pick
+    // 6 o'clock / :30. Only a real pointer position means anything here.
+    if (details.kind == PointerDeviceKind.unknown) return;
     final RenderBox box = context.findRenderObject() as RenderBox;
     final Offset position = box.globalToLocal(details.globalPosition);
     _updateFromPan(position, box.size, roundMinutes: true); // Round to nearest increment on tap
@@ -518,7 +568,11 @@ class _DialState extends State<_Dial> {
     final List<_TappableLabel> selectedLabels =
         widget.mode == _Mode.hour ? _buildHourLabels(colors, true) : _buildMinuteLabels(colors, true);
 
+    final bool glass = TGlassStyle.resolve(context) != null;
     return GestureDetector(
+      // The dial reads WHERE it was touched. Kept out of the semantics tree so a click with semantics on (the web) reaches it as a pointer
+      // event with its position, not as a semantic tap at the centre.
+      excludeFromSemantics: true,
       onPanStart: _handlePanStart,
       onPanUpdate: _handlePanUpdate,
       onPanEnd: _handlePanEnd,
@@ -527,7 +581,8 @@ class _DialState extends State<_Dial> {
         painter: _DialPainter(
           labels: labels,
           selectedLabels: selectedLabels,
-          background: colors.surface,
+          // Glass: a light tint so the pane shows through, like the rest of the popup.
+          background: glass ? colors.onSurface.withAlpha(18) : colors.surface,
           handColor: colors.primary,
           dotColor: colors.onPrimary,
           theta: _getThetaForTime(widget.selectedTime),

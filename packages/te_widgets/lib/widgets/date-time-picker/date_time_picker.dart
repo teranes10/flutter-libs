@@ -145,6 +145,8 @@ class _TDateTimePickerState extends State<TDateTimePicker>
   void _onDateSelected(DateTime date) {
     setState(() {
       _selectedDate = date;
+      // The clock already shows a time (the current one when there is no value): a date alone means that time, not "no value".
+      _selectedTime ??= (currentValue ?? DateTime.now()).toTimeOfDay;
       _currentTabIndex = 1;
       rebuildPopup();
     });
@@ -205,15 +207,53 @@ class _TDateTimePickerState extends State<TDateTimePicker>
     );
   }
 
-  @override
-  double get contentMaxWidth => 425;
+  /// Wide enough for the calendar and the clock side by side, without tabs. The content sizes add the padding, the divider and the card border.
+  bool get _sideBySide => MediaQuery.sizeOf(context).width >= _sideBySideMinScreenWidth;
+  static const double _sideBySideMinScreenWidth = 760;
+  static const double _calendarWidth = 320, _clockWidth = 260, _paneHeight = 330;
 
   @override
-  double get contentMaxHeight => 385;
+  double get contentMaxWidth => _sideBySide ? _calendarWidth + _clockWidth + 53 : 425;
+
+  @override
+  double get contentMaxHeight => _sideBySide ? _paneHeight + 28 : 392;
 
   @override
   Widget getContentWidget(BuildContext context) {
     final colors = context.colors;
+
+    // Wide screens: the calendar on the left and the clock on the right, both always in view, so a date and a time are picked without
+    // switching tabs.
+    if (_sideBySide) {
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          key: const ValueKey('date-time-picker-side-by-side'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: _calendarWidth, height: _paneHeight, child: _buildDateTab(colors)),
+            Container(
+              width: 1,
+              height: _paneHeight,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: colors.outlineVariant.withAlpha(90),
+            ),
+            SizedBox(
+              width: _clockWidth,
+              height: _paneHeight,
+              child: TClockTimePicker(
+                flat: true,
+                width: _clockWidth,
+                height: _paneHeight,
+                initialTime: _selectedTime ?? (currentValue ?? DateTime.now()).toTimeOfDay,
+                onTimeChanged: _onTimeSelected,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Padding(
         padding: EdgeInsets.fromLTRB(6, 16, 6, 0),

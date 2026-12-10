@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsHitTestBehavior;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:te_widgets/te_widgets.dart';
@@ -215,7 +216,13 @@ mixin TPopupStateMixin<T extends StatefulWidget> on State<T> {
     return Stack(
       children: [
         if (!persistent)
-          Positioned.fill(child: GestureDetector(onTap: hidePopup, child: Container(color: Theme.of(context).dialogTheme.barrierColor))),
+          Positioned.fill(
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTap: hidePopup,
+              child: Container(color: Theme.of(context).dialogTheme.barrierColor),
+            ),
+          ),
         Align(
           alignment: constraints.contentAlignment,
           child: ConstrainedBox(
@@ -230,7 +237,10 @@ mixin TPopupStateMixin<T extends StatefulWidget> on State<T> {
   Widget buildAnchoredOverlayChild(BuildContext context, TPopupConstraints constraints) {
     return Stack(
       children: [
-        if (!persistent) Positioned.fill(child: GestureDetector(onTap: hidePopup, child: Container(color: Colors.transparent))),
+        if (!persistent)
+          Positioned.fill(
+            child: GestureDetector(excludeFromSemantics: true, onTap: hidePopup, child: Container(color: Colors.transparent)),
+          ),
         CustomSingleChildLayout(
           delegate: PopupPositionDelegate(
             constraints: constraints,
@@ -248,6 +258,18 @@ mixin TPopupStateMixin<T extends StatefulWidget> on State<T> {
 
   Widget buildContentWidget(BuildContext context) {
     final colors = context.colors;
+    // Opaque to pointer events in the semantics tree, as Material's dialogs are. On the web (semantics on) a click goes to the topmost
+    // semantics element that takes pointer events; a part of the popup without a node of its own (a clock dial, padding) would otherwise
+    // hand the click to a button or field of the page beneath, as that node's tap. Over this opaque, non-tappable node the click reaches
+    // the framework as pointer events and lands on the popup.
+    return Semantics(
+      container: true,
+      hitTestBehavior: SemanticsHitTestBehavior.opaque,
+      child: _contentCard(context, colors),
+    );
+  }
+
+  Widget _contentCard(BuildContext context, ColorScheme colors) {
     return TCard(
       elevation: 0,
       // Same outline + two-layer shadow as TMenuOverlayPanel (the TDropdown/TSidebar overlay

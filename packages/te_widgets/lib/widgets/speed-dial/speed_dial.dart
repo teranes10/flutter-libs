@@ -226,6 +226,8 @@ class _TSpeedDialState extends State<TSpeedDial> with SingleTickerProviderStateM
         if (_isOpen)
           Positioned.fill(
             child: GestureDetector(
+              // Out of semantics: on the web a full-screen tappable node takes clicks meant for the overlay's content.
+              excludeFromSemantics: true,
               onTap: _close,
               child: AnimatedBuilder(
                 animation: _animCtrl,

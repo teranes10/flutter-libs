@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsHitTestBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
@@ -308,7 +309,10 @@ class _TPopoverState extends State<TPopover> {
             // Barrier dismiss layer
             if (widget.barrierDismissible)
               Positioned.fill(
+                // Out of semantics (the whole overlay blocks the page's semantics instead): on the web a click is delivered to the tappable
+                // node under it, so this layer (closing the popover) or a page button beneath would take clicks meant for the content.
                 child: GestureDetector(
+                  excludeFromSemantics: true,
                   behavior: HitTestBehavior.translucent,
                   onTap: _hide,
                 ),
@@ -321,98 +325,104 @@ class _TPopoverState extends State<TPopover> {
                 alignment: widget.alignment,
                 offset: widget.offset,
               ),
-              child: MouseRegion(
-                onEnter: (_) {
-                  if (widget.triggerMode == TMenuTriggerMode.hover) {
-                    _isHovered = true;
-                    _hoverTimer?.cancel();
-                  }
-                },
-                onExit: (_) {
-                  if (widget.triggerMode == TMenuTriggerMode.hover) {
-                    _onExit();
-                  }
-                },
-                // autofocus applies once, when the popover opens; key events from a focused field inside bubble up to here.
-                child: Focus(
-                  focusNode: _keyFocus,
-                  autofocus: true,
-                  onKeyEvent: (node, event) {
-                    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
-                      _hide();
-                      return KeyEventResult.handled;
+              child: // Opaque to pointer events in the semantics tree, as Material's dialogs are: on the web (semantics on) a click on a part of the
+                  // card without a node of its own would otherwise go to a button of the page beneath, as that node's tap.
+                  Semantics(
+                container: true,
+                hitTestBehavior: SemanticsHitTestBehavior.opaque,
+                child: MouseRegion(
+                  onEnter: (_) {
+                    if (widget.triggerMode == TMenuTriggerMode.hover) {
+                      _isHovered = true;
+                      _hoverTimer?.cancel();
                     }
-                    return KeyEventResult.ignored;
                   },
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: TGlassSurface.wrap(
-                      context,
-                      radius: effectiveRadius.resolve(Directionality.of(context)),
-                      color: effectiveBg,
-                      alpha: widget.glassAlpha,
-                      child: Container(
-                        constraints: constraints.contentBox,
-                        decoration: BoxDecoration(
-                          color: TGlassStyle.resolve(context) != null ? null : effectiveBg,
-                          borderRadius: effectiveRadius,
-                          border: TGlassStyle.resolve(context) != null ? null : Border.all(color: effectiveBorder),
-                          // Glass: no drop shadow. Under a translucent pane it shows through as a dark inner haze; the
-                          // glass edge and sheen already lift the popover off the page.
-                          boxShadow: TGlassStyle.resolve(context) != null
-                              ? null
-                              : [
-                                  BoxShadow(
-                                    color: colors.shadow.withValues(alpha: isDark ? 0.35 : 0.12),
-                                    blurRadius: widget.elevation * 2,
-                                    offset: Offset(0, widget.elevation / 2),
-                                  ),
-                                ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: effectiveRadius,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // Optional Header
-                              if (widget.title != null || widget.titleWidget != null || widget.showCloseButton) ...[
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: widget.titleWidget ??
-                                            Text(
-                                              widget.title ?? '',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 13,
-                                                color: colors.onSurface,
+                  onExit: (_) {
+                    if (widget.triggerMode == TMenuTriggerMode.hover) {
+                      _onExit();
+                    }
+                  },
+                  // autofocus applies once, when the popover opens; key events from a focused field inside bubble up to here.
+                  child: Focus(
+                    focusNode: _keyFocus,
+                    autofocus: true,
+                    onKeyEvent: (node, event) {
+                      if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+                        _hide();
+                        return KeyEventResult.handled;
+                      }
+                      return KeyEventResult.ignored;
+                    },
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: TGlassSurface.wrap(
+                        context,
+                        radius: effectiveRadius.resolve(Directionality.of(context)),
+                        color: effectiveBg,
+                        alpha: widget.glassAlpha,
+                        child: Container(
+                          constraints: constraints.contentBox,
+                          decoration: BoxDecoration(
+                            color: TGlassStyle.resolve(context) != null ? null : effectiveBg,
+                            borderRadius: effectiveRadius,
+                            border: TGlassStyle.resolve(context) != null ? null : Border.all(color: effectiveBorder),
+                            // Glass: no drop shadow. Under a translucent pane it shows through as a dark inner haze; the
+                            // glass edge and sheen already lift the popover off the page.
+                            boxShadow: TGlassStyle.resolve(context) != null
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: colors.shadow.withValues(alpha: isDark ? 0.35 : 0.12),
+                                      blurRadius: widget.elevation * 2,
+                                      offset: Offset(0, widget.elevation / 2),
+                                    ),
+                                  ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: effectiveRadius,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Optional Header
+                                if (widget.title != null || widget.titleWidget != null || widget.showCloseButton) ...[
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: widget.titleWidget ??
+                                              Text(
+                                                widget.title ?? '',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 13,
+                                                  color: colors.onSurface,
+                                                ),
                                               ),
-                                            ),
-                                      ),
-                                      if (widget.showCloseButton)
-                                        InkWell(
-                                          onTap: _hide,
-                                          borderRadius: BorderRadius.circular(4),
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(4.0),
-                                            child: TIcon.raw(HugeIcons.strokeRoundedCancel01, size: 16, color: colors.onSurfaceVariant),
-                                          ),
                                         ),
-                                    ],
+                                        if (widget.showCloseButton)
+                                          InkWell(
+                                            onTap: _hide,
+                                            borderRadius: BorderRadius.circular(4),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(4.0),
+                                              child: TIcon.raw(HugeIcons.strokeRoundedCancel01, size: 16, color: colors.onSurfaceVariant),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.5)),
-                              ],
+                                  Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.5)),
+                                ],
 
-                              // Content Body
-                              Padding(
-                                padding: widget.padding,
-                                child: widget.builder != null ? widget.builder!(context, _hide) : widget.content!,
-                              ),
-                            ],
+                                // Content Body
+                                Padding(
+                                  padding: widget.padding,
+                                  child: widget.builder != null ? widget.builder!(context, _hide) : widget.content!,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

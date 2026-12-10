@@ -260,6 +260,8 @@ class _TTooltipState extends State<TTooltip> with SingleTickerProviderStateMixin
         if (widget.interactive)
           Positioned.fill(
             child: GestureDetector(
+              // Out of semantics: on the web a full-screen tappable node takes clicks meant for the overlay's content.
+              excludeFromSemantics: true,
               behavior: HitTestBehavior.translucent,
               onTap: hidePopup,
               child: const SizedBox.expand(),

@@ -237,6 +237,8 @@ class _TContextMenuState extends State<TContextMenu> {
               // Barrier dismiss layer
               Positioned.fill(
                 child: GestureDetector(
+                  // Out of semantics: on the web a full-screen tappable node takes clicks meant for the overlay's content.
+                  excludeFromSemantics: true,
                   behavior: HitTestBehavior.translucent,
                   onTap: _hideMenu,
                   onSecondaryTap: _hideMenu,
