@@ -32,6 +32,12 @@ class TTabs<T> extends StatefulWidget {
   /// With [inline] horizontal tabs, share the available width evenly in a single row.
   final bool fill;
   final Axis axis;
+
+  /// Vertical tabs: the icon beside the text instead of above it.
+  final bool iconBesideText;
+
+  /// Vertical tabs: the selected-tab stroke on the leading (left) edge instead of the trailing one.
+  final bool indicatorAtStart;
   final bool scrollable;
   final bool showNavigationButtons;
   final bool wrap;
@@ -64,6 +70,8 @@ class TTabs<T> extends StatefulWidget {
     this.style = TTabStyle.underline,
     this.fill = false,
     this.axis = Axis.horizontal,
+    this.iconBesideText = false,
+    this.indicatorAtStart = false,
     this.scrollable = false,
     this.showNavigationButtons = true,
     this.wrap = false,
@@ -228,6 +236,8 @@ class _TTabsState<T> extends State<TTabs<T>> {
       controller: widget.controller,
       onTab: onTap,
       style: widget.style,
+      iconBesideText: widget.iconBesideText,
+      indicatorAtStart: widget.indicatorAtStart,
     );
 
     // Horizontal full-width mode uses TAlignedRow, which handles child expansion internally.

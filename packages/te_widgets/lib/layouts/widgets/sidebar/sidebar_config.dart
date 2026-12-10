@@ -35,6 +35,11 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
   @override
   final bool showDivider;
 
+  /// Show [children] as vertical tabs inside this item's page instead of a submenu: the menu has one entry (active on any tab), its route opens
+  /// the first tab the user may see, and each tab keeps its own address under it (`/settings/users`). Needs a [route]; the children's routes are
+  /// single segments, as for any nested item. `toGoRoutes()` wraps the tabs' pages in a [TSidebarTabsPage].
+  final bool tabs;
+
   const TSidebarItem({
     this.page,
     this.builder,
@@ -53,7 +58,8 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
     this.onDenied,
     this.group = false,
     this.showDivider = false,
-  });
+    this.tabs = false,
+  }) : assert(!tabs || route != null, 'TSidebarItem.tabs needs a route for its page');
 
   TSidebarItem copyWith({
     Widget? page,
@@ -73,6 +79,7 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
     TAuthMode? onDenied,
     bool? group,
     bool? showDivider,
+    bool? tabs,
   }) {
     return TSidebarItem(
       page: page ?? this.page,
@@ -92,6 +99,7 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
       onDenied: onDenied ?? this.onDenied,
       group: group ?? this.group,
       showDivider: showDivider ?? this.showDivider,
+      tabs: tabs ?? this.tabs,
     );
   }
 
@@ -100,8 +108,29 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
 
   bool containsRoute(String currentRoute) {
     if (route == currentRoute) return true;
-    return visibleChildren.any((child) => child.containsRoute(currentRoute));
+    return (tabs ? tabItems : visibleChildren).any((child) => child.containsRoute(currentRoute));
   }
+
+  /// Whether this entry is the page being shown: its own route, or for a [tabs] item any of its tabs.
+  bool isRouteActive(String currentRoute) => route == currentRoute || (tabs && containsRoute(currentRoute));
+
+  /// The [tabs] item's tabs that are not hidden (permissions aside: see [tabItemsIn]).
+  List<TSidebarItem> get tabItems => tabs ? (children?.where((c) => !c.isHidden).toList() ?? const []) : const [];
+
+  /// The tabs this user may open.
+  List<TSidebarItem> tabItemsIn(BuildContext context) =>
+      tabs ? (children?.where((c) => !c.isHiddenIn(context)).toList() ?? const []) : const [];
+
+  /// A [tabs] item's children are tabs in its page, never a submenu.
+  @override
+  List<TSidebarItem> get visibleChildren => tabs ? const [] : super.visibleChildren;
+
+  @override
+  List<TSidebarItem> visibleChildrenIn(BuildContext context) => tabs ? const [] : super.visibleChildrenIn(context);
+
+  /// A [tabs] item with no tab left for this user is not shown at all.
+  @override
+  bool isHiddenIn(BuildContext context) => super.isHiddenIn(context) || (tabs && tabItemsIn(context).isEmpty);
 
   @override
   bool get isHidden {
@@ -314,7 +343,7 @@ class TSidebarItemsResolver {
           if (item.bottomBarPosition! > 3) {
             throw ArgumentError('TLayout: Bottom bar position cannot be greater than 3.');
           }
-          if (item.children?.isNotEmpty ?? false) {
+          if (!item.tabs && (item.children?.isNotEmpty ?? false)) {
             throw ArgumentError('TLayout: Bottom bar items cannot have children.');
           }
         }

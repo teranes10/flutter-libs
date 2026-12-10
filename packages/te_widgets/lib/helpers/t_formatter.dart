@@ -55,6 +55,9 @@ class TFormats {
 /// A helper class containing standard formatting utilities for numbers, distances, currencies,
 /// contact numbers, date-times, and ranges.
 class TFormatter {
+  /// A number as typed, without a needless ".0" and without grouping: 40.0 → "40", 0.25 → "0.25" (for a field's text; [number] is for display).
+  static String trimmed(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
   /// Validates standard ISO date strings, ensuring they are valid and exceed [minYear].
   static String? validateDateTime(String dateTime, [int minYear = 1900]) {
     if (dateTime == "0001-01-01T00:00:00" || dateTime == "0001-01-01") {

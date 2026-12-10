@@ -118,10 +118,9 @@ class _TMenuOverlayPanelState<T extends TMenuItemData<T>> extends State<TMenuOve
   }
 
   Widget _glassWrap(BuildContext context, Color solid, Widget panel) {
-    final style = TGlassStyle.resolve(context);
-    if (style == null) return panel;
-    // No shadow: it would show through the translucent pane and grey it; the glass edge defines the panel.
-    return TGlassSurface(style: style, borderRadius: widget.theme.overlayBorderRadius, color: solid, child: panel);
+    // A menu opens over anything (a busy page, a web map): the backed overlay keeps it readable everywhere, the same as every other floating
+    // panel. No shadow: it would show through the translucent pane and grey it; the glass edge defines the panel.
+    return TGlassSurface.overlay(context, radius: widget.theme.overlayBorderRadius, child: panel);
   }
 
   /// Group items ([TMenuItemData.isGroup]) are flattened: a text label followed

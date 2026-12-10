@@ -92,7 +92,9 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
   /// The column headers for the table.
   final List<TTableHeader<T, K>> headers;
 
-  /// The list of active items (for client-side).
+  /// The list of active items (for client-side). Null while they are still loading (with neither [onLoad] nor [controller]): the table shows its
+  /// full chrome with skeleton rows, and fills in when a list arrives. Each new list replaces the rows in place, keeping search, page and the
+  /// open row (live data).
   final List<T>? items;
 
   /// Callback for loading active items (for server-side).
@@ -105,6 +107,23 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
 
   /// Function to extract the unique key for an item.
   final ItemKeyAccessor<T, K>? itemKey;
+
+  /// The text a client-side search matches against (default: the item's `toString`).
+  final ItemToString<T>? itemToString;
+
+  /// Delay in milliseconds between the last keystroke and the search (default: [TListController]'s, 2500 ms server-side, 750 ms client-side).
+  final int? searchDelay;
+
+  /// Server-side lists: a new value re-reads the active and archived tabs from their first page, e.g. a revision bumped after a write elsewhere.
+  final Object? refreshKey;
+
+  /// Makes rows draggable. Reports the dragged row and its anchor: the row it now sits right after (moved down) or right before (moved up).
+  /// Keys, not indexes, so the move means the same thing when the list is searched, filtered or on a later page: the anchor's position in the
+  /// caller's full order is the dragged row's new position. The rows reset from [items] on the next change, so a refused move snaps back.
+  final void Function(K movedKey, K anchorKey)? onReorder;
+
+  /// Sizes the table to its rows instead of filling (and scrolling inside) a bounded height, for a table in a page that already scrolls.
+  final bool shrinkWrap;
 
   /// Function to extract the children list for a hierarchical item.
   final List<T>? Function(T item)? itemChildren;
@@ -260,6 +279,11 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
     this.onLoad,
     this.onRefresh,
     this.itemKey,
+    this.itemToString,
+    this.searchDelay,
+    this.refreshKey,
+    this.onReorder,
+    this.shrinkWrap = false,
     this.itemChildren,
     this.archivedItems,
     this.onArchiveLoad,
@@ -532,6 +556,14 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
     }
   }
 
+  /// The controller has already applied the move to its display order: report it as keys (see [TCrudTable.onReorder]).
+  void _reportReorder(int from, int to) {
+    final rows = _listController.displayItems;
+    final anchor = to > from ? to - 1 : to + 1;
+    if (from == to || anchor < 0 || anchor >= rows.length || to >= rows.length) return;
+    widget.onReorder?.call(rows[to].key, rows[anchor].key);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -558,8 +590,13 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
           itemsPerPage: widget.config.itemsPerPage,
           items: widget.items ?? [],
           onLoad: widget.onLoad,
+          loading: widget.items == null && widget.onLoad == null,
+          searchDelay: widget.searchDelay,
           itemKey: widget.itemKey,
+          itemToString: widget.itemToString,
           itemChildren: widget.itemChildren,
+          reorderable: widget.onReorder != null,
+          onReorder: _reportReorder,
           expansionMode: hasBuilder ? TExpansionMode.single : TExpansionMode.none,
           autoExpandFirst: autoExpandFirst,
           autoSelectFirst: autoSelectFirst,
@@ -606,7 +643,9 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
           itemsPerPage: widget.config.itemsPerPage,
           items: widget.archivedItems ?? [],
           onLoad: widget.onArchiveLoad,
+          searchDelay: widget.searchDelay,
           itemKey: _listController.itemKey,
+          itemToString: widget.itemToString,
           itemChildren: widget.itemChildren,
           expansionMode: hasBuilder ? TExpansionMode.single : TExpansionMode.none,
           autoExpandFirst: autoExpandFirst,
@@ -668,12 +707,23 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
       _cardKeyValueMode = widget.config.cardKeyValueMode!;
     }
 
-    if ((oldWidget.items != null && widget.items != null) && !oldWidget.items!.listEquals(widget.items!)) {
-      _listController.updateItems(widget.items ?? []);
+    // Client-side rows: null is "still loading"; a list (first or new) replaces the rows in place.
+    if (widget.onLoad == null && !identical(oldWidget.items, widget.items)) {
+      final items = widget.items;
+      if (items == null) {
+        if (oldWidget.items != null) _listController.updateLoading();
+      } else if (oldWidget.items == null || !oldWidget.items!.listEquals(items)) {
+        _listController.updateItems(items);
+      }
     }
 
     if ((oldWidget.archivedItems != null && widget.archivedItems != null) && !oldWidget.archivedItems!.listEquals(widget.archivedItems!)) {
       _archiveListController.updateItems(widget.archivedItems ?? []);
+    }
+
+    if (oldWidget.refreshKey != widget.refreshKey) {
+      if (_listController.isServerSide) _listController.handleRefresh();
+      if (_archiveListController.isServerSide) _archiveListController.handleRefresh();
     }
   }
 
@@ -696,7 +746,8 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final tableTheme = widget.theme ?? theme.tableTheme;
+    final baseTableTheme = widget.theme ?? theme.tableTheme;
+    final tableTheme = widget.shrinkWrap ? baseTableTheme.copyWith(shrinkWrap: true) : baseTableTheme;
 
     Widget headerContent(BuildContext ctx) {
       final customHeader = widget.header ?? widget.headerBuilder?.call(ctx) ?? tableTheme.headerBuilder?.call(ctx);
@@ -743,7 +794,13 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
   /// Without an archive, deleting removes an active row: Delete is one of its actions (with an archive it is the archived rows' "delete permanently").
   bool get deletesActive => widget.onDelete != null && widget.onArchive == null;
 
-  bool get hasActiveActions => canView || canEdit || widget.onArchive != null || deletesActive || widget.config.activeActions.isNotEmpty;
+  bool get hasActiveActions =>
+      canView ||
+      canEdit ||
+      widget.onArchive != null ||
+      deletesActive ||
+      widget.config.activeActions.isNotEmpty ||
+      widget.config.rowActions != null;
   bool get hasArchiveActions => canView || widget.onRestore != null || widget.onDelete != null || widget.config.archiveActions.isNotEmpty;
 
   /// Inferred or explicit filter definitions for the table.

@@ -91,7 +91,7 @@ class SidebarTristateButton extends ConsumerWidget {
         items: currentItems.where((i) => !i.isHiddenIn(context)).toList(),
         theme: menuTheme,
         triggerMode: TMenuTriggerMode.hover,
-        isActive: (i) => i.route == currentRoute,
+        isActive: (i) => i.isRouteActive(currentRoute),
         containsActive: (i) => i.containsRoute(currentRoute),
         onItemTap: (i) {
           i.tap(context);

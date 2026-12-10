@@ -76,10 +76,10 @@ class TSideSheet extends StatelessWidget {
           right: fromLeft ? BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)) : BorderSide.none,
         ),
       ),
-      child: TGlassSurface.wrap(
+      // A side sheet (the theme customizer, detail panels) slides over whatever the page shows: a backed overlay keeps it readable on every screen.
+      child: TGlassSurface.overlay(
         context,
         radius: defaultBorderRadius,
-        color: effectiveBg,
         child: ClipRRect(
           borderRadius: defaultBorderRadius,
           child: TBackgroundColorScope(

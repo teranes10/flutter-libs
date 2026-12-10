@@ -114,7 +114,7 @@ class _SidebarItemWidgetState extends State<TSidebarItemWidget> with SingleTicke
     return maxItemWidth > widget.maxWidth!;
   }
 
-  bool get _isNavigable => (widget.item.page != null || widget.item.builder != null) && widget.item.route != null;
+  bool get _isNavigable => (widget.item.page != null || widget.item.builder != null || widget.item.tabs) && widget.item.route != null;
 
   void _handleTap() {
     if (widget.item.hasVisibleChildrenIn(context) && !widget.isMinimized) {
@@ -181,7 +181,7 @@ class _SidebarItemWidgetState extends State<TSidebarItemWidget> with SingleTicke
     if (widget.item.isGroup) return _buildGroup();
 
     final currentRoute = _getCurrentRoute();
-    final isCurrentRoute = widget.item.route == currentRoute;
+    final isCurrentRoute = widget.item.isRouteActive(currentRoute);
     final containsCurrentRoute = widget.item.containsRoute(currentRoute);
 
     return OverlayPortal.overlayChildLayoutBuilder(
@@ -244,7 +244,7 @@ class _SidebarItemWidgetState extends State<TSidebarItemWidget> with SingleTicke
             items: widget.item.visibleChildrenIn(context),
             level: 1,
             theme: widget.theme,
-            isActive: (i) => i.route == currentRoute,
+            isActive: (i) => i.isRouteActive(currentRoute),
             containsActive: (i) => i.containsRoute(currentRoute),
             onItemTap: widget.onTap,
           )

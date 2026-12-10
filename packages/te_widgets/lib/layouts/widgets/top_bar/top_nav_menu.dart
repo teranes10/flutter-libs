@@ -72,7 +72,7 @@ class _LayoutTopNavMenuItemState extends State<LayoutTopNavMenuItem> {
   @override
   Widget build(BuildContext context) {
     final currentRoute = _getCurrentRoute();
-    final isCurrentRoute = widget.item.route == currentRoute;
+    final isCurrentRoute = widget.item.isRouteActive(currentRoute);
     final containsCurrentRoute = widget.item.containsRoute(currentRoute);
 
     final triggerButton = MouseRegion(
@@ -99,7 +99,7 @@ class _LayoutTopNavMenuItemState extends State<LayoutTopNavMenuItem> {
         items: widget.item.visibleChildrenIn(context),
         theme: widget.theme,
         triggerMode: TMenuTriggerMode.hover,
-        isActive: (i) => i.route == currentRoute,
+        isActive: (i) => i.isRouteActive(currentRoute),
         containsActive: (i) => i.containsRoute(currentRoute),
         onItemTap: (i) {
           i.tap(context);

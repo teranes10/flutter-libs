@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:te_widgets/te_widgets.dart';
@@ -24,7 +25,7 @@ void main() {
     expect(resolved[2].route, '/forms');
     expect(resolved[2].children!.single.route, '/forms/inputs');
 
-    final paths = items.toGoRoutes().map((r) => r.path).toList();
+    final paths = items.toGoRoutes().whereType<GoRoute>().map((r) => r.path).toList();
     expect(paths, containsAll(['/dashboard', '/jobs', '/forms']));
   });
 }

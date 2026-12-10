@@ -211,37 +211,61 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
 
   List<TTableHeader<T, K>> _buildActiveHeaders(TWidgetThemeExtension theme) {
     final headers = List<TTableHeader<T, K>>.from(widget.headers);
+    if (!widget.config.showActions || !hasActiveActions) return headers;
 
-    if (widget.config.showActions && hasActiveActions) {
-      if (widget.config.flatActions) {
-        headers.add(TTableHeader<T, K>.actions(
-          text: _builtInActionsTitle,
-          (item) => _buildActiveActionButtons(theme, item.data),
-          count: _activeActionsCount(),
-          maxWidth: widget.config.actionButtonWidth * _activeActionsCount(),
-        ));
-      } else {
-        final visibleCount = _effectiveActiveVisibleCount();
-        headers.add(TTableHeader<T, K>.actions(
-          text: _builtInActionsTitle,
-          (item) {
-            final buttons = _buildActiveActionButtons(theme, item.data);
-            final (flatButtons, menuButtons) = _splitRowActions(buttons);
+    final rowActions = widget.config.rowActions;
+    // The built-in actions keep their placement rule; the page's own row actions follow them, inline or in the menu as each asks.
+    (List<TButtonGroupItem>, List<TButtonGroupItem>) place(T data) {
+      final builtIn = _buildActiveActionButtons(theme, data);
+      final (flat, menu) = widget.config.flatActions ? (builtIn, const <TButtonGroupItem>[]) : _splitRowActions(builtIn);
+      final own = rowActions?.call(data) ?? const <TButtonGroupItem>[];
+      return (
+        [...flat, ...own.where((b) => widget.config.flatActions || b.showFlat)],
+        [...menu, ...own.where((b) => !widget.config.flatActions && !b.showFlat)],
+      );
+    }
 
-            final result = <TButtonGroupItem>[...flatButtons];
-            if (menuButtons.length == 1) {
-              result.add(menuButtons.first);
-            } else if (menuButtons.isNotEmpty) {
-              result.add(TButtonGroupItem(
-                child: _buildActionMenu(context, theme, menuButtons),
-              ));
-            }
-            return result;
-          },
-          count: visibleCount,
-          maxWidth: (widget.config.actionButtonWidth * visibleCount).clamp(75.0, 300.0),
-        ));
+    List<TButtonGroupItem> cell(T data) {
+      final (flat, menu) = place(data);
+      final result = <TButtonGroupItem>[...flat];
+      if (menu.length == 1) {
+        result.add(menu.first);
+      } else if (menu.isNotEmpty) {
+        result.add(TButtonGroupItem(child: _buildActionMenu(context, theme, menu)));
       }
+      return result;
+    }
+
+    if (rowActions != null) {
+      // Row actions differ per row and may carry text: the column is as wide as each row's buttons, not a fixed count of icons.
+      headers.add(TTableHeader<T, K>.actions(
+        text: _builtInActionsTitle,
+        (item) => cell(item.data),
+        widthEstimator: (data) {
+          final (flat, menu) = place(data);
+          double w = 16;
+          for (final b in flat) {
+            w += b.text == null ? widget.config.actionButtonWidth : 40 + b.text!.length * 7.5;
+          }
+          if (menu.isNotEmpty) w += widget.config.actionButtonWidth;
+          return w;
+        },
+      ));
+    } else if (widget.config.flatActions) {
+      headers.add(TTableHeader<T, K>.actions(
+        text: _builtInActionsTitle,
+        (item) => _buildActiveActionButtons(theme, item.data),
+        count: _activeActionsCount(),
+        maxWidth: widget.config.actionButtonWidth * _activeActionsCount(),
+      ));
+    } else {
+      final visibleCount = _effectiveActiveVisibleCount();
+      headers.add(TTableHeader<T, K>.actions(
+        text: _builtInActionsTitle,
+        (item) => cell(item.data),
+        count: visibleCount,
+        maxWidth: (widget.config.actionButtonWidth * visibleCount).clamp(75.0, 300.0),
+      ));
     }
 
     return headers;

@@ -214,7 +214,11 @@ class LayoutDesktopTopBar extends ConsumerStatefulWidget {
     this.canShowTopMenu,
     this.centerContent,
     this.trailingContent,
+    this.showBreadcrumbs = true,
   });
+
+  /// Whether the route trail is shown after the logo.
+  final bool showBreadcrumbs;
 
   /// Extra details shown in the middle of the top bar. The bar grows if this is taller than the bar.
   final Widget? centerContent;
@@ -305,18 +309,19 @@ class _LayoutDesktopTopBarState extends ConsumerState<LayoutDesktopTopBar> {
                     ),
                   if (isNoneMode && widget.switcher != null)
                     LayoutId(id: _TopBarSlot.switcher, child: widget.switcher!(TSwitcherVariant.compact)),
-                  LayoutId(
-                    id: _TopBarSlot.breadcrumbs,
-                    child: TBreadcrumbs(
-                      style: compact ? const TextStyle(fontSize: 12, fontWeight: FontWeight.w400) : null,
-                      separator: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
-                        child: Text('/', style: TextStyle(color: Colors.grey, fontSize: compact ? 11 : null)),
+                  if (widget.showBreadcrumbs)
+                    LayoutId(
+                      id: _TopBarSlot.breadcrumbs,
+                      child: TBreadcrumbs(
+                        style: compact ? const TextStyle(fontSize: 12, fontWeight: FontWeight.w400) : null,
+                        separator: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
+                          child: Text('/', style: TextStyle(color: Colors.grey, fontSize: compact ? 11 : null)),
+                        ),
+                        homeLabel: widget.homeItem?.text,
+                        homeRoute: widget.homeItem?.route ?? '/',
                       ),
-                      homeLabel: widget.homeItem?.text,
-                      homeRoute: widget.homeItem?.route ?? '/',
                     ),
-                  ),
                   if (isNoneMode)
                     for (int i = 0; i < visibleItems.length; i++)
                       LayoutId(

@@ -47,6 +47,9 @@ class TLayout extends ConsumerStatefulWidget {
   /// Show the profile under the logo instead of pinned at the bottom (sidebar position only).
   final bool showProfileBelowLogo;
 
+  /// Show the route trail in the desktop top bar. Turn it off when the routes are flat, where the trail only repeats the selected menu item.
+  final bool showBreadcrumbs;
+
   const TLayout({
     super.key,
     this.items = const [],
@@ -74,6 +77,7 @@ class TLayout extends ConsumerStatefulWidget {
     this.topBarTrailing,
     this.profilePosition,
     this.showProfileBelowLogo = false,
+    this.showBreadcrumbs = true,
   });
 
   @override
@@ -252,6 +256,7 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
                               sidebarTheme: widget.sidebarTheme,
                               centerContent: widget.topBarCenter,
                               trailingContent: widget.topBarTrailing,
+                              showBreadcrumbs: widget.showBreadcrumbs,
                             ),
                           );
 

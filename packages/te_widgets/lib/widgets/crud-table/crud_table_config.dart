@@ -106,6 +106,11 @@ class TCrudConfig<T, K> {
   /// Custom actions available for active items.
   final List<TCrudCustomAction<T>> activeActions;
 
+  /// The page's own buttons for an active row, built per row (so they can follow live data), shown in the table's Actions column after the
+  /// built-in ones (View, Edit, ...) instead of in a second column. Each keeps its text, id and confirm wrap; it sits inline when its
+  /// `showFlat` is true (or with [flatActions]), otherwise in the row's menu.
+  final List<TButtonGroupItem> Function(T item)? rowActions;
+
   /// Custom actions available for archived items.
   final List<TCrudCustomAction<T>> archiveActions;
 
@@ -253,6 +258,7 @@ class TCrudConfig<T, K> {
     this.itemsPerPage = 0,
     this.itemsPerPageOptions = const [5, 10, 15, 25, 50],
     this.activeActions = const [],
+    this.rowActions,
     this.archiveActions = const [],
     this.topBarActions = const [],
     this.pageIcon,

@@ -23,6 +23,15 @@ abstract final class TGlassTuning {
   /// Dark mode: how far the surface colour is lightened toward white (0-1).
   static const double darkFillLighten = 0.14;
 
+  // ── Backed overlays ───────────────────────────────────────────────────────────────────────────────────
+  /// Fill alpha of an overlay that floats over arbitrary content (menus, dropdowns, side sheets, panes over a web map): dense enough to read
+  /// over anything, still glass. See [TGlassSurface.overlay].
+  static const int overlayFillAlpha = 215;
+
+  /// How solid the layout background painted inside such an overlay is ([TGlassBackdrop]): a little under 1 lets what is behind show faintly,
+  /// like glass, while the content stays readable.
+  static const double overlayBackdropOpacity = 0.7;
+
   /// Dark mode: fill alpha as a fraction of [TGlassStyle.fillAlpha] (lower = more see-through).
   static const double darkFillAlphaFactor = 0.5;
 
@@ -373,6 +382,29 @@ class TGlassSurface extends StatelessWidget {
     return TGlassSurface(style: style, borderRadius: radius, color: color, alpha: alpha, child: child);
   }
 
+  /// Tint of a backed overlay: in dark mode the theme's background colour (the default mid surface, lightened by the glass, turns a washed-out
+  /// grey over bright content); in light mode the theme surface, which already reads well.
+  static Color overlayTint(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.brightness == Brightness.dark ? theme.scaffoldBackgroundColor : theme.colorScheme.surface;
+  }
+
+  /// A glass overlay that stays readable over ANY content: a dense fill ([TGlassTuning.overlayFillAlpha]) in [overlayTint], with the layout's own
+  /// background painted inside ([TGlassBackdrop]) so the pane reads like the page around it and its glass rows have something to blur, even over
+  /// a platform view (a web map) the backdrop blur cannot reach. Menus, dropdowns and side sheets use it. Returns [child] unchanged without glass.
+  static Widget overlay(BuildContext context,
+      {required BorderRadius radius, required Widget child, EdgeInsetsGeometry padding = EdgeInsets.zero}) {
+    final style = TGlassStyle.resolve(context);
+    if (style == null) return padding == EdgeInsets.zero ? child : Padding(padding: padding, child: child);
+    return TGlassSurface(
+      style: style,
+      borderRadius: radius,
+      color: overlayTint(context),
+      alpha: TGlassTuning.overlayFillAlpha,
+      child: TGlassBackdrop(borderRadius: radius, padding: padding, child: child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final white = Colors.white;
@@ -557,6 +589,49 @@ class _LiquidRimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LiquidRimPainter old) => old.radius != radius || old.dark != dark;
+}
+
+/// The layout's own glass background ([TGlassBackground]: the theme base with its drifting colour blobs, or the user's glass image), painted at
+/// [opacity] behind [child] inside a pane. For panes that float over content the glass blur cannot make readable, or cannot reach at all (a web
+/// map is a platform view): the pane then reads like the page around it, and its glass rows have something Flutter-drawn to blur. Sized by
+/// [child]; without glass it is just [padding] around [child].
+class TGlassBackdrop extends StatelessWidget {
+  const TGlassBackdrop({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.borderRadius = BorderRadius.zero,
+    this.opacity = TGlassTuning.overlayBackdropOpacity,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final BorderRadius borderRadius;
+
+  /// How solid the painted background is (see [TGlassTuning.overlayBackdropOpacity]).
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final padded = padding == EdgeInsets.zero ? child : Padding(padding: padding, child: child);
+    if (TGlassStyle.resolve(context) == null) return padded;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Stack(
+        children: [
+          // Fills whatever size the content takes: the background's own Stack expands, so it must not size the pane.
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: Opacity(opacity: opacity, child: const TGlassBackground(child: SizedBox.expand())),
+              ),
+            ),
+          ),
+          padded,
+        ],
+      ),
+    );
+  }
 }
 
 /// Colourful gradient blobs that give [TGlassSurface] something to refract. Shown behind the layout in glass mode.

@@ -22,6 +22,8 @@ class TabRenderer<T> {
     TTabController<T>? controller,
     VoidCallback? onTab,
     TTabStyle style = TTabStyle.underline,
+    bool iconBesideText = false,
+    bool indicatorAtStart = false,
   }) {
     if (style == TTabStyle.segmented) {
       return _buildSegmentedTab<T>(
@@ -53,10 +55,14 @@ class TabRenderer<T> {
     final indicatorBorder = isSelected
         ? (axis == Axis.horizontal
             ? Border(bottom: BorderSide(color: defaultIndicatorColor, width: effectiveIndicatorWidth))
-            : Border(right: BorderSide(color: defaultIndicatorColor, width: effectiveIndicatorWidth)))
+            : indicatorAtStart
+                ? Border(left: BorderSide(color: defaultIndicatorColor, width: effectiveIndicatorWidth))
+                : Border(right: BorderSide(color: defaultIndicatorColor, width: effectiveIndicatorWidth)))
         : (axis == Axis.horizontal
             ? Border(bottom: BorderSide(color: baselineColor ?? Colors.transparent, width: effectiveIndicatorWidth))
-            : Border(right: BorderSide(color: baselineColor ?? Colors.transparent, width: effectiveIndicatorWidth)));
+            : indicatorAtStart
+                ? Border(left: BorderSide(color: baselineColor ?? Colors.transparent, width: effectiveIndicatorWidth))
+                : Border(right: BorderSide(color: baselineColor ?? Colors.transparent, width: effectiveIndicatorWidth)));
 
     // For vertical tabs on mobile, show only icons to prevent overflow unless icon is null
     final isMobile = context.isMobile;
@@ -78,6 +84,7 @@ class TabRenderer<T> {
             defaultIndicatorColor: defaultIndicatorColor,
             showText: showTextInVertical,
             selectedFontWeight: selectedFontWeight,
+            iconBesideText: iconBesideText,
           );
 
     return Container(
@@ -240,7 +247,29 @@ class TabRenderer<T> {
     required Color defaultIndicatorColor,
     required bool showText,
     FontWeight? selectedFontWeight,
+    bool iconBesideText = false,
   }) {
+    if (iconBesideText && showText && tab.text != null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 10,
+        children: [
+          if (tab.icon != null) TIcon.raw(tab.icon, size: 18, color: color),
+          Flexible(
+            child: Text(
+              tab.text!,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 14,
+                fontWeight: isSelected ? (selectedFontWeight ?? FontWeight.w400) : FontWeight.w300,
+              ),
+            ),
+          ),
+          if (tab.isActive) Container(width: 6, height: 6, decoration: BoxDecoration(color: defaultIndicatorColor, shape: BoxShape.circle)),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: showText ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
