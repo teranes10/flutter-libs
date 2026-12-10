@@ -1,3 +1,7 @@
+## 4.8.2
+
+ - **FIX**(te_widgets): lagoon glass palette and proper light liquid glass, page headers on the light wash, row accents and light-mode table polish. ([f1d6b602](https://github.com/teranes10/flutter-libs/commit/f1d6b602d4ab87259afd3e6929c5d1eb427a253d))
+
 ## 4.8.1
 
  - **FIX**(te_widgets): clock taps land on the dial and popups take their own clicks on web; date-time picker side by side on wide screens. ([babc9c5e](https://github.com/teranes10/flutter-libs/commit/babc9c5e5f6ee1b512037e86b48ed07a9a73294c))

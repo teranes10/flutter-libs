@@ -3,6 +3,38 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-11
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`te_widgets` - `v4.8.2`](#te_widgets---v482)
+ - [`te_editor` - `v3.5.7`](#te_editor---v357)
+ - [`te_map` - `v4.1.11`](#te_map---v4111)
+ - [`te_scanner` - `v3.2.19`](#te_scanner---v3219)
+
+Packages with dependency updates only:
+
+> Packages listed below depend on other packages in this workspace that have had changes. Their versions have been incremented to bump the minimum dependency versions of the packages they depend upon in this project.
+
+ - `te_editor` - `v3.5.7`
+ - `te_map` - `v4.1.11`
+ - `te_scanner` - `v3.2.19`
+
+---
+
+#### `te_widgets` - `v4.8.2`
+
+ - **FIX**(te_widgets): lagoon glass palette and proper light liquid glass, page headers on the light wash, row accents and light-mode table polish. ([f1d6b602](https://github.com/teranes10/flutter-libs/commit/f1d6b602d4ab87259afd3e6929c5d1eb427a253d))
+
+
 ## 2026-12-10
 
 ### Changes
