@@ -1,3 +1,8 @@
+## 4.8.1
+
+ - **FIX**(te_widgets): clock taps land on the dial and popups take their own clicks on web; date-time picker side by side on wide screens. ([babc9c5e](https://github.com/teranes10/flutter-libs/commit/babc9c5e5f6ee1b512037e86b48ed07a9a73294c))
+ - **FEAT**(te_widgets): crud table list options and row actions, settings tabs, optional breadcrumbs, backed glass overlays, map skeleton, measurement inputs. ([54f9a116](https://github.com/teranes10/flutter-libs/commit/54f9a11670ad96bd2b17d70dc6cd9bb878e9a007))
+
 ## 4.8.0
 
  - **FEAT**(te_widgets): forms with changing sections, display values in tables, option tile action. ([6015476b](https://github.com/teranes10/flutter-libs/commit/6015476b24ebf190e54fb75f2a026c0bd28935ef))

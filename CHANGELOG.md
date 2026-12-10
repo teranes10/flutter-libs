@@ -3,6 +3,39 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-10
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`te_widgets` - `v4.8.1`](#te_widgets---v481)
+ - [`te_editor` - `v3.5.6`](#te_editor---v356)
+ - [`te_map` - `v4.1.10`](#te_map---v4110)
+ - [`te_scanner` - `v3.2.18`](#te_scanner---v3218)
+
+Packages with dependency updates only:
+
+> Packages listed below depend on other packages in this workspace that have had changes. Their versions have been incremented to bump the minimum dependency versions of the packages they depend upon in this project.
+
+ - `te_editor` - `v3.5.6`
+ - `te_map` - `v4.1.10`
+ - `te_scanner` - `v3.2.18`
+
+---
+
+#### `te_widgets` - `v4.8.1`
+
+ - **FIX**(te_widgets): clock taps land on the dial and popups take their own clicks on web; date-time picker side by side on wide screens. ([babc9c5e](https://github.com/teranes10/flutter-libs/commit/babc9c5e5f6ee1b512037e86b48ed07a9a73294c))
+ - **FEAT**(te_widgets): crud table list options and row actions, settings tabs, optional breadcrumbs, backed glass overlays, map skeleton, measurement inputs. ([54f9a116](https://github.com/teranes10/flutter-libs/commit/54f9a11670ad96bd2b17d70dc6cd9bb878e9a007))
+
+
 ## 2026-12-09
 
 ### Changes
