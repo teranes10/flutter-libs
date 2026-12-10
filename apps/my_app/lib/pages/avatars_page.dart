@@ -12,17 +12,7 @@ class AvatarsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Avatars',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Visual representations of users or entities, supporting images, initials, and icons.',
-            style: TextStyle(fontSize: 16, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Avatars', subtitle: 'Visual representations of users or entities, supporting images, initials, and icons.'),
 
           // Basic Avatars
           WidgetDocCard(

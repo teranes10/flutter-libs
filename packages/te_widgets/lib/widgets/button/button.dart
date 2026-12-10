@@ -544,6 +544,22 @@ class _TButtonState extends State<TButton> with SingleTickerProviderStateMixin {
     );
   }
 
+  /// On the light wash's deep band ([TOnWash]): outline variants become translucent white panes with white text and
+  /// a white edge, like the rest of the band's content. Solid buttons keep their accent fill.
+  TWidgetTheme _onWashTheme(BuildContext context, TWidgetTheme base) {
+    final isOutline = base.type == TVariant.outline || base.type == TVariant.softOutline || base.type == TVariant.filledOutline;
+    if (!isOutline || !TOnWash.isActive(context)) return base;
+    const w = Colors.white;
+    return base.copyWith(
+      container: w.withAlpha(38),
+      containerVariant: w.withAlpha(70),
+      onContainer: w,
+      onContainerVariant: w,
+      outline: w.withAlpha(150),
+      outlineVariant: w.withAlpha(220),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.authResolve(widget.permission, target: TAuthTarget.button, onDenied: widget.onDenied);
@@ -562,7 +578,7 @@ class _TButtonState extends State<TButton> with SingleTickerProviderStateMixin {
         (isSurface
             ? _surfaceBaseTheme(context, colors, border)
             : defaultTheme.baseTheme.rebuild(color: activeColor, type: widget.type?.colorType));
-    final baseTheme = _glassOutlineTheme(context, resolvedBase);
+    final baseTheme = _onWashTheme(context, _glassOutlineTheme(context, resolvedBase));
     final theme = widget.theme ??
         defaultTheme.copyWith(
           size: size,
@@ -808,7 +824,14 @@ class _TButtonState extends State<TButton> with SingleTickerProviderStateMixin {
         final shape = effectiveBorder;
         final radius =
             shape is RoundedRectangleBorder ? shape.borderRadius.resolve(Directionality.of(context)) : BorderRadius.circular(999);
-        resultButton = TGlassSurface.wrap(context, radius: radius, color: colors.surface, child: resultButton);
+        // On the light wash's deep band the button has white text: a thin, clear pane keeps it readable.
+        final onWash = TOnWash.isActive(context);
+        resultButton = TGlassSurface.wrap(context,
+            radius: radius,
+            color: colors.surface,
+            alpha: onWash ? TGlassTuning.onWashPaneAlpha : null,
+            lightSheen: onWash ? TGlassTuning.onWashPaneSheen : 1,
+            child: resultButton);
         paneWrapped = true;
       }
 

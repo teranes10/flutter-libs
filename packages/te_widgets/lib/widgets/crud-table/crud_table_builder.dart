@@ -48,6 +48,7 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
             itemsPerPageOptions: widget.config.itemsPerPageOptions,
             rowBuilder: _fxRowBuilder(controller),
             rowColorBuilder: widget.rowColorBuilder,
+            rowAccentBuilder: widget.rowAccentBuilder,
             mobileCardBuilder: widget.mobileCardBuilder, //_defaultMobileCard
             details: (widget.expandedDetails != null)
                 ? widget.expandedDetails!.copyWith(

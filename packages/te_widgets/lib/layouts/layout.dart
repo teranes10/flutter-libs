@@ -87,6 +87,9 @@ class TLayout extends ConsumerStatefulWidget {
 class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStateMixin {
   bool _isMobileSidebarOpen = false;
 
+  /// Keeps the page content's state when the background swaps (light wash, dark canvas, glass) on a theme toggle.
+  final _contentKey = GlobalKey();
+
   late final AnimationController _overlayController;
   late final Animation<double> _overlayCurve;
 
@@ -170,6 +173,7 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
 
     Widget buildSidebar(TSidebarMode mode) => LayoutDesktopSidebar(
           showDivider: false,
+          // Glass, and light mode (frosted panel over the wash): the floating panel paints the fill.
           backgroundColor: TGlassStyle.resolve(context) != null
               ? Colors.transparent
               // Light mode: a touch dimmer than the surface, following custom surface colours too.
@@ -221,74 +225,82 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
               child: _background(
                 context,
                 base: cardColor,
-                child: isMobile
-                    ? Column(
-                        children: [
-                          LayoutMobileTopBar(
-                            resolvedItems: resolved.allItems,
-                            showHamburgerMenu: widget.showHamburgerMenu || resolved.bottomBarItems.isEmpty,
-                            isSidebarOpen: _isMobileSidebarOpen,
-                            onToggleSidebar: _toggleMobileSidebar,
-                          ),
-                          Expanded(child: LayoutMainContent(isMobile: true, backgroundColor: Colors.transparent, child: widget.child)),
-                        ],
-                      )
-                    : Builder(
-                        builder: (context) {
-                          final topBar = Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.outlineVariant.withAlpha(160)))),
-                            child: LayoutDesktopTopBar(
-                              logo: widget.logo,
-                              minifiedLogo: widget.minifiedLogo,
-                              switcher: widget.switcher,
-                              homeItem: resolved.homeItem,
+                child: KeyedSubtree(
+                  key: _contentKey,
+                  child: isMobile
+                      ? Column(
+                          children: [
+                            TOnWash(
+                                child: LayoutMobileTopBar(
                               resolvedItems: resolved.allItems,
-                              sidebarItems: resolved.sidebarItems,
-                              profile: topBarProfile,
-                              // With the profile in the sidebar its menu owns these; the top bar keeps only breadcrumbs + details.
-                              showThemeToggle: !profileInSidebar && widget.showThemeToggle,
-                              showColorToggle: !profileInSidebar && widget.showColorToggle,
-                              actions: profileInSidebar ? null : widget.actions,
-                              showFullscreenToggle: widget.showFullscreenToggle,
-                              showLogout: !profileInSidebar && widget.showLogout,
-                              onLogout: widget.onLogout,
-                              sidebarTheme: widget.sidebarTheme,
-                              centerContent: widget.topBarCenter,
-                              trailingContent: widget.topBarTrailing,
-                              showBreadcrumbs: widget.showBreadcrumbs,
-                            ),
-                          );
+                              showHamburgerMenu: widget.showHamburgerMenu || resolved.bottomBarItems.isEmpty,
+                              isSidebarOpen: _isMobileSidebarOpen,
+                              onToggleSidebar: _toggleMobileSidebar,
+                            )),
+                            Expanded(child: LayoutMainContent(isMobile: true, backgroundColor: Colors.transparent, child: widget.child)),
+                          ],
+                        )
+                      : Builder(
+                          builder: (context) {
+                            // On the light wash's deep band: light text, icons and divider (see TOnWash).
+                            final topBar = TOnWash(
+                                child: Builder(
+                                    builder: (context) => Container(
+                                          margin: const EdgeInsets.symmetric(horizontal: 12),
+                                          decoration: BoxDecoration(
+                                              border: Border(bottom: BorderSide(color: context.colors.outlineVariant.withAlpha(160)))),
+                                          child: LayoutDesktopTopBar(
+                                            logo: widget.logo,
+                                            minifiedLogo: widget.minifiedLogo,
+                                            switcher: widget.switcher,
+                                            homeItem: resolved.homeItem,
+                                            resolvedItems: resolved.allItems,
+                                            sidebarItems: resolved.sidebarItems,
+                                            profile: topBarProfile,
+                                            // With the profile in the sidebar its menu owns these; the top bar keeps only breadcrumbs + details.
+                                            showThemeToggle: !profileInSidebar && widget.showThemeToggle,
+                                            showColorToggle: !profileInSidebar && widget.showColorToggle,
+                                            actions: profileInSidebar ? null : widget.actions,
+                                            showFullscreenToggle: widget.showFullscreenToggle,
+                                            showLogout: !profileInSidebar && widget.showLogout,
+                                            onLogout: widget.onLogout,
+                                            sidebarTheme: widget.sidebarTheme,
+                                            centerContent: widget.topBarCenter,
+                                            trailingContent: widget.topBarTrailing,
+                                            showBreadcrumbs: widget.showBreadcrumbs,
+                                          ),
+                                        )));
 
-                          final content = Expanded(
-                            child: LayoutMainContent(
-                              isMobile: false,
-                              backgroundColor: Colors.transparent,
-                              child: widget.child,
-                            ),
-                          );
-
-                          final sidebar = buildSidebar(sidebarMode);
-                          return Padding(
-                            // No vertical padding here: the top bar sits tighter to the edge than the floating sidebar.
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(children: [
-                              if (!sidebarMode.isNone)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  child: _floatingPanel(context, sidebar),
-                                ),
-                              if (!sidebarMode.isNone) const SizedBox(width: 8),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 2, bottom: 8),
-                                  child: Column(children: [topBar, content]),
-                                ),
+                            final content = Expanded(
+                              child: LayoutMainContent(
+                                isMobile: false,
+                                backgroundColor: Colors.transparent,
+                                child: widget.child,
                               ),
-                            ]),
-                          );
-                        },
-                      ),
+                            );
+
+                            final sidebar = buildSidebar(sidebarMode);
+                            return Padding(
+                              // No vertical padding here: the top bar sits tighter to the edge than the floating sidebar.
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Row(children: [
+                                if (!sidebarMode.isNone)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    child: _floatingPanel(context, sidebar),
+                                  ),
+                                if (!sidebarMode.isNone) const SizedBox(width: 8),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 2, bottom: 8),
+                                    child: Column(children: [topBar, content]),
+                                  ),
+                                ),
+                              ]),
+                            );
+                          },
+                        ),
+                ),
               ),
             ),
             if (isMobile)
@@ -324,13 +336,18 @@ const _floatRadius = 16.0;
 /// Fill alpha of the glass sidebar (0-255): denser than a card so the panel stands apart from the backdrop.
 const _glassPanelAlpha = 40;
 
+/// Light glass: strength of the glass sidebar's white sheen (1 = as glass cards); a little under, so the wash shows
+/// through.
+const _lightPanelSheen = 0.8;
+
 /// Floating card around the sidebar: a frosted pane in glass mode, else rounded, bordered and softly shadowed.
 Widget _floatingPanel(BuildContext context, Widget child) {
   final colors = context.colors;
   final radius = BorderRadius.circular(_floatRadius);
   final glass = TGlassStyle.resolve(context);
   if (glass != null) {
-    return TGlassSurface(style: glass, borderRadius: radius, color: colors.surface, alpha: _glassPanelAlpha, child: child);
+    return TGlassSurface(
+        style: glass, borderRadius: radius, color: colors.surface, alpha: _glassPanelAlpha, lightSheen: _lightPanelSheen, child: child);
   }
   return DecoratedBox(
     decoration: BoxDecoration(
@@ -357,8 +374,8 @@ class _DotCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ground = dark ? const Color(0xFF16181C) : const Color(0xFFF6F7F9);
-    final dot = dark ? const Color(0xFF2A2D33) : const Color(0xFFDFE2E6);
+    final ground = dark ? const Color(0xFF16181C) : const Color(0xFFF1F3F5);
+    final dot = dark ? const Color(0xFF2A2D33) : const Color(0xFFDCE0E5);
     return CustomPaint(painter: _DotPainter(ground, dot), child: child);
   }
 }

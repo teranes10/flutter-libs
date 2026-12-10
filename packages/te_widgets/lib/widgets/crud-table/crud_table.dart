@@ -248,6 +248,10 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
   /// Custom builder for the row background color.
   final Color? Function(TListItem<T, K> item, int index)? rowColorBuilder;
 
+  /// Optional builder for a status bar on the row's leading edge (e.g. red for out of stock): a clearer status mark
+  /// than [rowColorBuilder]'s full tint, which reads like a selected row.
+  final Color? Function(TListItem<T, K> item, int index)? rowAccentBuilder;
+
   /// Overrides the card shown in card view (small screens, card and grid modes).
   ///
   /// When omitted, a `TTile` card is built from [itemTitle], [itemSubTitle] and
@@ -324,6 +328,7 @@ class TCrudTable<T, K, F extends TFormBase> extends StatefulWidget {
     this.theme,
     this.rowBuilder,
     this.rowColorBuilder,
+    this.rowAccentBuilder,
     this.mobileCardBuilder,
     this.filters,
     this.header,

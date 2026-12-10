@@ -12,17 +12,10 @@ class BreadcrumbsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Breadcrumbs',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: context.colors.onSurface),
+          TPageHeader(
+            title: 'Breadcrumbs',
+            subtitle: 'Navigation aid that helps users keep track of their location within the application.',
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Navigation aid that helps users keep track of their location within the application.',
-            style: TextStyle(fontSize: 16, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
 
           // Basic Breadcrumbs
           WidgetDocCard(

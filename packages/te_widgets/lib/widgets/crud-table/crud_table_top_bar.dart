@@ -149,7 +149,9 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
       child: !hasHeader
           ? searchRow(hasSelection ? selectionActions : createAndActions)
           : _CrudHeaderBar(
-              header: Row(
+              // The title row sits on the light wash's deep band: light text there (TOnWash measures its position).
+              header: TOnWash(
+                  child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
                 children: [
@@ -164,11 +166,11 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
                     ),
                   ),
                 ],
-              ),
+              )),
               // While rows are selected the selection actions take over the search row, and
               // the header row keeps only the page info.
-              actions: hasSelection ? const [] : config.topBarActions,
-              endAction: hasSelection ? null : addButton,
+              actions: hasSelection ? const [] : [for (final a in config.topBarActions) TOnWash(child: a)],
+              endAction: hasSelection || addButton == null ? null : TOnWash(child: addButton),
               metrics: _metrics(activeController),
               // Large desktop screens (>= kLargeDesktopBreakpoint): header + actions / metrics row / filters + search each get their own row.
               metricsOwnRow: ctx.isLargeDesktop,

@@ -57,17 +57,7 @@ class _PickersPageState extends State<PickersPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Picker Components',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Date, time, and datetime pickers with calendar and clock interfaces.',
-            style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Picker Components', subtitle: 'Date, time, and datetime pickers with calendar and clock interfaces.'),
 
           // ==================== DATE PICKER ====================
 

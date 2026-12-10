@@ -29,17 +29,10 @@ class _InputFieldsPageState extends State<InputFieldsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Input Field Components',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.colors.onSurface),
+          TPageHeader(
+            title: 'Input Field Components',
+            subtitle: 'Text inputs, number fields, and other input components with validation support.',
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Text inputs, number fields, and other input components with validation support.',
-            style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
           // Basic Text Field
           WidgetDocCard(
             title: 'Text Field',

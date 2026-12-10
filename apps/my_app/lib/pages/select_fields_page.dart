@@ -32,17 +32,7 @@ class _SelectFieldsPageState extends State<SelectFieldsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Select Field Components',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Dropdown selects with search, pagination, and hierarchical support.',
-            style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Select Field Components', subtitle: 'Dropdown selects with search, pagination, and hierarchical support.'),
 
           // Basic Select
           WidgetDocCard(

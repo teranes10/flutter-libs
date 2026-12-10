@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,7 @@ abstract final class TGlassTuning {
 
   /// Backdrop brightness scale: below 1 dims bright spots more than dark ones.
   static const double dimDark = 0.9;
-  static const double dimLight = 0.93;
+  static const double dimLight = 1.0;
 
   // ── Fill (Liquid) ───────────────────────────────────────────────────────────────────────────────────
   /// Dark mode: how far the surface colour is lightened toward white (0-1).
@@ -40,13 +41,13 @@ abstract final class TGlassTuning {
 
   // ── Elevation shadow (Liquid) ───────────────────────────────────────────────────────────────────────
   static const int shadowAlphaDark = 34;
-  static const int shadowAlphaLight = 14;
+  static const int shadowAlphaLight = 30;
   static const double shadowBlur = 16;
   static const double shadowOffsetY = 5;
 
   /// Tight contact shadow right under the edge.
   static const int contactShadowAlphaDark = 14;
-  static const int contactShadowAlphaLight = 6;
+  static const int contactShadowAlphaLight = 16;
   static const double contactShadowBlur = 5;
   static const double contactShadowOffsetY = 2;
 
@@ -73,7 +74,12 @@ abstract final class TGlassTuning {
   /// Crisp line: width and alpha stops (top, upper-mid, lower-mid, bottom).
   static const double ringWidth = 1;
   static const List<int> ringAlphaDark = [90, 36, 36, 66];
-  static const List<int> ringAlphaLight = [110, 50, 50, 84];
+  static const List<int> ringAlphaLight = [235, 120, 110, 190];
+
+  /// Light mode: dark hairline just outside the white ring (alpha stops top to bottom), so the pane's outline reads
+  /// against a pale background, where a white edge alone disappears.
+  static const List<int> outlineAlphaLight = [22, 18, 22, 34];
+  static const Color outlineColorLight = Color(0xFF0E2A2E);
 
   /// Soft blurred band under the crisp line.
   static const double ringSoftWidth = 2;
@@ -82,9 +88,76 @@ abstract final class TGlassTuning {
   static const List<int> ringSoftAlphaLight = [36, 15, 15, 26];
 
   // ── Background blobs ────────────────────────────────────────────────────────────────────────────────
-  /// Default colour mix of the animated glass background (the "Slate Blue" preset), used until the user or
-  /// `initializeApp(glassColors: ...)` sets another.
-  static const List<Color> defaultBlobColors = [Color(0xFF3B6EA5), Color(0xFF5B8DB8), Color(0xFF7AA5C9), Color(0xFF4A5F8A)];
+  /// Default colour mix of the animated glass background (the "Lagoon" preset: deep teal, sea teal, mint and a violet
+  /// haze), used until the user or `initializeApp(glassColors: ...)` sets another.
+  static const List<Color> defaultBlobColors = lagoonColors;
+
+  /// Accent used with the default palette while the user has not picked one.
+  static const Color defaultAccent = lagoonAccent;
+
+  /// Deep teal into mint with a soft violet haze.
+  static const List<Color> lagoonColors = [Color(0xFF2E5F63), Color(0xFF4C8A89), Color(0xFF9DCBBE), Color(0xFF7F7BB5)];
+  static const Color lagoonAccent = Color(0xFF1E8C95);
+
+  /// The former default mix (the "Slate Blue" preset).
+  static const List<Color> slateBlueColors = [Color(0xFF3B6EA5), Color(0xFF5B8DB8), Color(0xFF7AA5C9), Color(0xFF4A5F8A)];
+
+  // ── Light layout background (non-glass) ─────────────────────────────────────────────────────────────
+  /// Vertical wash of the light background (glass and plain), top to bottom, built from a palette: a deep band of its
+  /// first colour behind the top bar and page title, then the second and third fading toward an almost white tint of
+  /// the third. With Lagoon: deep teal, sea teal, mint, near-white mint. Stops are [lightWashStopsPx].
+  static List<Color> lightWashFor(List<Color> palette) {
+    Color at(int i) => palette[i % palette.length];
+    final w = Colors.white;
+    return [
+      Color.lerp(at(0), w, 0.12)!,
+      Color.lerp(at(0), w, 0.2)!,
+      Color.lerp(at(1), w, 0.3)!,
+      Color.lerp(at(2), w, 0.35)!,
+      Color.lerp(at(2), w, 0.75)!,
+      Color.lerp(at(2), w, 0.86)!,
+    ];
+  }
+
+  /// Stops of [lightWashFor] in logical pixels from the top, so the deep band keeps its height on any screen. Past the
+  /// last stop the last colour continues.
+  static const List<double> lightWashStopsPx = [0, 100, 180, 300, 500, 900];
+
+  /// Height of the deep band: [TOnWash] content whose centre is above it gets light text.
+  static const double lightWashBandPx = 100;
+
+  // ── Light glass (glass mode in light) ────────────────────────────────────────────────────────────────
+  /// Sheen of a light glass pane over its fill: a glossy top-left highlight, a clear middle, a soft bottom-right
+  /// reflection (alpha at the three stops). The fill under it is set by [lightFillFloor] and [lightFillScale].
+  static const List<int> lightGlassSheenAlpha = [150, 0, 60];
+
+  /// Liquid light: fill alpha as a fraction of the frosted light fill (see [lightFillFloor]), a little thinner so the
+  /// wash shows through and the rim carries the shape.
+  static const double lightLiquidFillFactor = 0.85;
+
+  /// Light glass fill alpha from the "Fill opacity" tweak: [lightFillFloor] + tweak × [lightFillScale]. The floor keeps
+  /// panes white enough for dark text over the teal; the slider still moves it (default 128 → about 65 % white).
+  static const int lightFillFloor = 70;
+  static const double lightFillScale = 0.75;
+
+  /// Input field fill on light glass (white alpha).
+  static const int lightGlassFieldAlpha = 120;
+
+  /// Alpha of the drifting colour blobs over the light wash (the palette, lifted toward white).
+  static const int lightWashBlobAlpha = 28;
+
+  /// Light glass panes on the wash's deep band ([TOnWash], e.g. an outline button with white text): fill alpha and
+  /// sheen scale, much clearer than a regular pane so the white text keeps its contrast.
+  static const int onWashPaneAlpha = 40;
+  static const double onWashPaneSheen = 0.45;
+
+  // ── Glass background wash (dark) ─────────────────────────────────────────────────────────────────────
+  /// The glass ground is a vertical wash built from the palette's first colour, like the light wash: how far the top
+  /// is darkened, and how much of that colour the middle and bottom keep over the dark surface.
+  static const double glassWashTopDarken = 0.12;
+  static const double glassWashMid = 0.55;
+  static const double glassWashBottom = 0.2;
+  static const List<double> glassWashStops = [0, 0.4, 1];
 
   /// Blob alpha behind the glass.
   static const int blobAlphaDark = 38; // 15 %
@@ -365,6 +438,9 @@ class TGlassSurface extends StatelessWidget {
   /// Fill alpha override (0-255); strong surfaces (snackbars, tooltips) keep text readable.
   final int? alpha;
 
+  /// Light mode: scale on the white sheen ([TGlassTuning.lightGlassSheenAlpha]); below 1 lets more of the background through.
+  final double lightSheen;
+
   const TGlassSurface({
     super.key,
     required this.style,
@@ -372,14 +448,16 @@ class TGlassSurface extends StatelessWidget {
     required this.color,
     required this.child,
     this.alpha,
+    this.lightSheen = 1,
   });
 
   /// Wraps [child] in a glass surface when glass is active, else returns it unchanged. Callers drop their own
   /// opaque fill when [TGlassStyle.resolve] is non-null.
-  static Widget wrap(BuildContext context, {required BorderRadius radius, required Color color, required Widget child, int? alpha}) {
+  static Widget wrap(BuildContext context,
+      {required BorderRadius radius, required Color color, required Widget child, int? alpha, double lightSheen = 1}) {
     final style = TGlassStyle.resolve(context);
     if (style == null) return child;
-    return TGlassSurface(style: style, borderRadius: radius, color: color, alpha: alpha, child: child);
+    return TGlassSurface(style: style, borderRadius: radius, color: color, alpha: alpha, lightSheen: lightSheen, child: child);
   }
 
   /// Tint of a backed overlay: in dark mode the theme's background colour (the default mid surface, lightened by the glass, turns a washed-out
@@ -410,23 +488,30 @@ class TGlassSurface extends StatelessWidget {
     final white = Colors.white;
     final dark = context.colors.isDarkMode;
     final liquid = style.isLiquid;
-    // BoxDecoration ignores `color` when `gradient` is set, so the sheen box below never paints its fill. An explicit
-    // [alpha] (dense surfaces: tooltips, snackbars, panes over a web map the blur cannot reach) gets its fill painted
-    // as a separate layer under the sheen; the default look stays as tuned.
-    final fill = alpha == null
-        ? null
-        : (dark
-                ? (liquid ? Color.lerp(color, white, TGlassTuning.darkFillLighten)! : color)
-                : Color.lerp(color, white, TGlassTuning.lightFillWhiten)!)
-            .withAlpha(alpha!);
+    // With a `gradient`, BoxDecoration does not paint `color` as a fill: the colour's alpha scales the gradient's opacity
+    // instead. Dark mode is tuned with that scaling; light mode leaves the colour out and paints its fill as a separate
+    // layer under the sheen. An explicit [alpha] (dense surfaces: tooltips, snackbars, panes over a web map the blur
+    // cannot reach) always gets that separate fill.
+    // Light glass (glass mode): a see-through white fill (the "Fill opacity" tweak, thinner for liquid) under a glossy
+    // sheen with a clear middle.
+    final lightGlass = !dark;
+    final lightBase = TGlassTuning.lightFillFloor + style.lightFillAlpha * TGlassTuning.lightFillScale;
+    final lightFillAlpha = alpha ?? (liquid ? lightBase * TGlassTuning.lightLiquidFillFactor : lightBase).round();
+    final fill = lightGlass
+        ? Color.lerp(color, white, TGlassTuning.lightFillWhiten)!.withAlpha(lightFillAlpha.clamp(0, 255))
+        : alpha == null
+            ? null
+            : (dark
+                    ? (liquid ? Color.lerp(color, white, TGlassTuning.darkFillLighten)! : color)
+                    : Color.lerp(color, white, TGlassTuning.lightFillWhiten)!)
+                .withAlpha(alpha!);
     final sheen = DecoratedBox(
       decoration: BoxDecoration(
         // Liquid dark: a lighter, more transparent fill so the colour behind shows through instead of a dark slab.
-        color: (dark
-                ? (liquid ? Color.lerp(color, white, TGlassTuning.darkFillLighten)! : color)
-                : Color.lerp(color, white, TGlassTuning.lightFillWhiten)!)
-            .withAlpha(alpha ??
-                (dark ? (liquid ? (style.fillAlpha * TGlassTuning.darkFillAlphaFactor).round() : style.fillAlpha) : style.lightFillAlpha)),
+        color: dark
+            ? (liquid ? Color.lerp(color, white, TGlassTuning.darkFillLighten)! : color)
+                .withAlpha(alpha ?? (liquid ? (style.fillAlpha * TGlassTuning.darkFillAlphaFactor).round() : style.fillAlpha))
+            : null,
         borderRadius: borderRadius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -434,7 +519,7 @@ class TGlassSurface extends StatelessWidget {
           // Light mode: glossy sheen, bright at the top-left, a clear band in the middle, a soft reflection at the bottom-right.
           colors: dark
               ? [white.withAlpha(style.highlightAlpha), white.withAlpha(0)]
-              : [white.withAlpha(190), white.withAlpha(20), white.withAlpha(80)],
+              : [for (final a in TGlassTuning.lightGlassSheenAlpha) white.withAlpha((a * lightSheen).round().clamp(0, 255))],
           stops: dark ? null : const [0.0, 0.55, 1.0],
         ),
         border: liquid ? null : Border.all(color: style.edgeOf(context), width: dark ? 1 : 1.4),
@@ -566,8 +651,24 @@ class _LiquidRimPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, size.height - bandH - 3, size.width, bandH + 3)),
     );
     canvas.restore();
+    // Light: a faint dark hairline on the very edge outlines the pane on a pale background; the white ring sits
+    // just inside it as the highlight.
+    if (!dark) {
+      canvas.drawRRect(
+        rrect.deflate(0.25),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..isAntiAlias = true
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [for (final v in TGlassTuning.outlineAlphaLight) TGlassTuning.outlineColorLight.withAlpha(v)],
+          ).createShader(rect),
+      );
+    }
     // Edge ring: even all round, slightly brighter at top and bottom, softened by a faint wider blurred pass.
-    final edge = rrect.deflate(0.6);
+    final edge = rrect.deflate(dark ? 0.6 : 1.1);
     final ring = vertical(dark ? TGlassTuning.ringAlphaDark : TGlassTuning.ringAlphaLight);
     canvas.drawRRect(
       edge,
@@ -651,7 +752,26 @@ class TGlassBackground extends ConsumerStatefulWidget {
   /// Flat colour under the blobs in [plain] mode.
   final Color? base;
 
-  const TGlassBackground({super.key, required this.child, this.colors, this.plain = false, this.base});
+  /// [plain] mode: vertical gradient (top to bottom) painted under the blobs instead of [base], with stops as
+  /// fractions ([washStops]) or in logical pixels from the top ([washStopsPx]).
+  final List<Color>? wash;
+  final List<double>? washStops;
+  final List<double>? washStopsPx;
+
+  /// [plain] mode: blob alpha (0-255).
+  final int plainAlpha;
+
+  const TGlassBackground({
+    super.key,
+    required this.child,
+    this.colors,
+    this.plain = false,
+    this.base,
+    this.wash,
+    this.washStops,
+    this.washStopsPx,
+    this.plainAlpha = 10,
+  });
 
   @override
   ConsumerState<TGlassBackground> createState() => _TGlassBackgroundState();
@@ -803,7 +923,9 @@ class _TGlassBackgroundState extends ConsumerState<TGlassBackground> with Single
       return Stack(fit: StackFit.expand, children: [
         RepaintBoundary(
           child: CustomPaint(
-            painter: _BlobPainter(_phase, _pointer, widget.colors ?? [scheme.primary, scheme.primary], widget.base ?? scheme.surface, 10),
+            painter: _BlobPainter(
+                _phase, _pointer, widget.colors ?? [scheme.primary, scheme.primary], widget.base ?? scheme.surface, widget.plainAlpha,
+                wash: widget.wash, washStops: widget.washStops, washStopsPx: widget.washStopsPx, pull: tweaks.pointerPull),
           ),
         ),
         widget.child,
@@ -852,10 +974,21 @@ class _TGlassBackgroundState extends ConsumerState<TGlassBackground> with Single
     }
 
     final raw = widget.colors ?? state.glassColors ?? TGlassTuning.defaultBlobColors;
-    // Light mode: the full palette, lifted slightly toward white; the low blob alpha keeps it pastel instead of muddy.
-    final blobs = dark ? raw : [for (final c in raw) Color.lerp(c, Colors.white, 0.3)!];
-    final base = dark ? Color.lerp(scheme.surface, scheme.primary, 0.12)! : Colors.white;
-    return Stack(
+    // Light mode: the palette wash (deep at the top, near white at the bottom) with the palette's blobs, lifted toward
+    // white, drifting over it.
+    final blobs = dark ? raw : [for (final c in raw) Color.lerp(c, Colors.white, 0.2)!];
+    // Tinted from the palette's first (deepest) colour, not the accent, so the ground follows the chosen mix. Dark mode
+    // washes from that colour at the top down to the dark surface, like the light layout background.
+    final deep = raw.first;
+    final base = dark ? Color.lerp(scheme.surface, deep, TGlassTuning.glassWashBottom)! : Colors.white;
+    final wash = dark
+        ? [
+            Color.lerp(deep, Colors.black, TGlassTuning.glassWashTopDarken)!,
+            Color.lerp(scheme.surface, deep, TGlassTuning.glassWashMid)!,
+            base,
+          ]
+        : TGlassTuning.lightWashFor(raw);
+    final stack = Stack(
       fit: StackFit.expand,
       children: [
         RepaintBoundary(
@@ -867,12 +1000,18 @@ class _TGlassBackgroundState extends ConsumerState<TGlassBackground> with Single
                   base,
                   dark
                       ? state.glassBlobAlpha
-                      : (state.glassBlobAlpha * TGlassTuning.blobAlphaLight / TGlassTuning.blobAlphaDark).round().clamp(0, 255),
+                      : (state.glassBlobAlpha * TGlassTuning.lightWashBlobAlpha / TGlassTuning.blobAlphaDark).round().clamp(0, 255),
+                  wash: wash,
+                  washStops: dark ? TGlassTuning.glassWashStops : null,
+                  washStopsPx: dark ? null : TGlassTuning.lightWashStopsPx,
                   pull: tweaks.pointerPull)),
         ),
         widget.child,
       ],
     );
+    // Light: the deep top band carries light text (see [TOnWash], which stays off in dark mode). Wrapped in both
+    // modes so a light/dark toggle keeps the tree shape.
+    return TWashArea(child: stack);
   }
 }
 
@@ -887,13 +1026,38 @@ class _BlobPainter extends CustomPainter {
   final BlendMode blend;
   final double pull;
 
+  /// Vertical gradient (top to bottom) drawn as the base instead of the flat [base].
+  final List<Color>? wash;
+  final List<double>? washStops;
+
+  /// [washStops] in logical pixels from the top (converted to fractions of the painted height).
+  final List<double>? washStopsPx;
+
   _BlobPainter(this.phase, this.pointer, this.colors, this.base, this.alpha,
-      {this.drawBase = true, this.radiusFactor = 0.45, this.blend = BlendMode.srcOver, this.pull = 1})
+      {this.drawBase = true,
+      this.radiusFactor = 0.45,
+      this.blend = BlendMode.srcOver,
+      this.pull = 1,
+      this.wash,
+      this.washStops,
+      this.washStopsPx})
       : super(repaint: Listenable.merge([phase, pointer]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (drawBase) canvas.drawRect(Offset.zero & size, Paint()..color = base);
+    if (drawBase) {
+      final rect = Offset.zero & size;
+      final w = wash;
+      final px = washStopsPx;
+      final stops = px == null || size.height <= 0 ? washStops : [for (final p in px) (p / size.height).clamp(0.0, 1.0)];
+      canvas.drawRect(
+          rect,
+          w == null
+              ? (Paint()..color = base)
+              : (Paint()
+                ..shader =
+                    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: w, stops: stops).createShader(rect)));
+    }
     final radius = size.longestSide * radiusFactor;
     final p = pointer.value - const Offset(0.5, 0.5);
     for (var i = 0; i < colors.length; i++) {
@@ -920,7 +1084,12 @@ class _BlobPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BlobPainter old) =>
-      old.colors != colors || old.base != base || old.alpha != alpha || old.pull != pull || old.radiusFactor != radiusFactor;
+      !listEquals(old.colors, colors) ||
+      !listEquals(old.wash, wash) ||
+      old.base != base ||
+      old.alpha != alpha ||
+      old.pull != pull ||
+      old.radiusFactor != radiusFactor;
 }
 
 /// Edge-to-edge glass for bars (bottom bars, top bars): blurs the backdrop, fills translucently and draws a

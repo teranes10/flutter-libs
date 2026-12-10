@@ -19,7 +19,7 @@ class TTableRowHeaderTheme {
   });
 
   factory TTableRowHeaderTheme.defaultTheme(ColorScheme colors) {
-    return TTableRowHeaderTheme(textStyle: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w400, color: colors.onSurfaceVariant));
+    return TTableRowHeaderTheme(textStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: colors.onSurfaceVariant));
   }
 
   TTableRowHeaderTheme copyWith({

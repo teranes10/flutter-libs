@@ -175,7 +175,7 @@ class _WidgetDocCardState extends State<WidgetDocCard> with SingleTickerProvider
                   decoration: BoxDecoration(
                     // Glass: a faint light overlay; a half-opaque surface reads as a dark slab over the colourful backdrop.
                     color: glass
-                        ? (colors.isDarkMode ? colors.onSurface.withAlpha(14) : Colors.white.withAlpha(90))
+                        ? (colors.isDarkMode ? colors.onSurface.withAlpha(14) : Colors.white.withAlpha(36))
                         : colors.surface.withAlpha(128),
                     borderRadius: BorderRadius.circular(8),
                   ),

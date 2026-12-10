@@ -270,7 +270,8 @@ class _LayoutDesktopTopBarState extends ConsumerState<LayoutDesktopTopBar> {
 
     return Padding(
       padding: compact
-          ? const EdgeInsets.only(bottom: 3)
+          // A little air above the breadcrumb line so it doesn't sit against the window edge.
+          ? const EdgeInsets.only(top: 6, bottom: 4)
           : const EdgeInsets.only(top: TTopBarMetrics.paddingTop, bottom: TTopBarMetrics.paddingBottom),
       child: SizedBox(
         width: double.infinity,

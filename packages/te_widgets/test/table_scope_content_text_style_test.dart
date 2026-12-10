@@ -239,7 +239,8 @@ void main() {
       expect(percentFinder, findsOneWidget);
       final Text percentText = tester.widget(percentFinder);
       expect(percentText.style?.fontSize, equals(13.5 * 0.8));
-      expect(percentText.style?.color, equals(theme.colorScheme.primary.toMaterial().shade400));
+      // Light theme: the value text takes a deep shade of the bar colour so it stays readable on white.
+      expect(percentText.style?.color, equals(theme.colorScheme.primary.toMaterial().shade(700)));
     });
   });
 }

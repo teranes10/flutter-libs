@@ -421,7 +421,8 @@ class _GlassPreset {
 }
 
 const _glassPresets = <_GlassPreset>[
-  _GlassPreset('Slate Blue', TGlassTuning.defaultBlobColors, Color(0xFF3B82C4)),
+  _GlassPreset('Lagoon', TGlassTuning.lagoonColors, TGlassTuning.lagoonAccent),
+  _GlassPreset('Slate Blue', TGlassTuning.slateBlueColors, Color(0xFF3B82C4)),
   _GlassPreset('Calm Teal', [Color(0xFF2A7F86), Color(0xFF4FA3A5), Color(0xFF7BBFB5), Color(0xFF3C6E8F)], Color(0xFF2A9D8F)),
   _GlassPreset('Sage', [Color(0xFF2F7D65), Color(0xFF4FA08A), Color(0xFF86BFA9), Color(0xFF3A6B7A)], Color(0xFF3FA37F)),
   _GlassPreset('Indigo', [Color(0xFF4B5FA8), Color(0xFF6F7FC4), Color(0xFF8E9AD6), Color(0xFF3F4C85)], Color(0xFF5B6FD1)),

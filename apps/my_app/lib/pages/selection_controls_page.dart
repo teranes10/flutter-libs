@@ -52,17 +52,11 @@ class _SelectionControlsPageState extends State<SelectionControlsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Selection Controls & Option Tiles',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: colors.onSurface),
+          TPageHeader(
+            title: 'Selection Controls & Option Tiles',
+            subtitle:
+                'Checkboxes, radio groups, toggle switches, and touch-friendly 56dp option tiles for web, mobile, and handheld field interfaces.',
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Checkboxes, radio groups, toggle switches, and touch-friendly 56dp option tiles for web, mobile, and handheld field interfaces.',
-            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
 
           // ==================== OPTION TILE (TOPTIONTILE) ====================
 

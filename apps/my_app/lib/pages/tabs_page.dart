@@ -36,17 +36,7 @@ class _TabsPageState extends State<TabsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Tabs',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tab navigation components with multiple layout modes and customization options.',
-            style: TextStyle(fontSize: 16, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Tabs', subtitle: 'Tab navigation components with multiple layout modes and customization options.'),
 
           // Basic Tabs
           WidgetDocCard(

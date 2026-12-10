@@ -418,19 +418,32 @@ class TTableColumnMeasurements {
 
     final total = autoNaturalTotal;
     final availableForAuto = availableWidth.isFinite ? (availableWidth - TTableTheme.horizontalChrome - fixedTotal) : double.infinity;
-    final scale = (total > 0 && availableForAuto.isFinite) ? math.max(1.0, availableForAuto / total) : 1.0;
-
+    final widths = [for (int j = 0; j < autoIndices.length; j++) math.max(autoNaturalWidths[j], autoMinWidths[j] ?? 0)];
+    // Spare width is shared equally, not in proportion to the natural widths: proportional sharing hands most of it to
+    // the column with the longest text (e.g. a product name), leaving a wide gap after it. Columns that hit their max
+    // stop growing and their share goes to the others.
+    if (availableForAuto.isFinite) {
+      var spare = availableForAuto - math.max(total, widths.fold<double>(0, (a, b) => a + b));
+      final open = {for (int j = 0; j < autoIndices.length; j++) j};
+      while (spare > 0.5 && open.isNotEmpty) {
+        final share = spare / open.length;
+        spare = 0;
+        for (final j in open.toList()) {
+          final max = autoMaxWidths[j];
+          var next = widths[j] + share;
+          if (max != null && next >= max) {
+            spare += next - max;
+            next = max;
+            open.remove(j);
+          }
+          widths[j] = next;
+        }
+      }
+    }
     for (int j = 0; j < autoIndices.length; j++) {
-      var width = autoNaturalWidths[j] * scale;
-      // Re-clamp AFTER scaling: scale can push a max-capped basis back
-      // over the ceiling (e.g. basis=100, scale=1.7 → 170), and this is
-      // the only place that's caught. Min is defensive — scale is
-      // currently always >= 1.0, so basis already satisfies min on its
-      // own, but this keeps the guarantee explicit if that ever changes.
       final max = autoMaxWidths[j];
-      final min = autoMinWidths[j];
+      var width = widths[j];
       if (max != null && width > max) width = max;
-      if (min != null && width < min) width = min;
       result[autoIndices[j]] = FixedColumnWidth(width);
     }
     return result;

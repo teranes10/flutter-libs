@@ -72,6 +72,9 @@ class TTableMobileCard<T, K> extends StatelessWidget {
   /// Custom background color for the card.
   final Color? backgroundColor;
 
+  /// Status bar on the leading edge (see [TTable.rowAccentBuilder]).
+  final Color? accentColor;
+
   /// Renders only the card content, without the card surface, margin or built-in tree chevron/indent.
   /// Used inside a [TTreeCard] which supplies the surface and the tree connectors.
   final bool bare;
@@ -104,6 +107,7 @@ class TTableMobileCard<T, K> extends StatelessWidget {
     this.onTap,
     this.onRemove,
     this.backgroundColor,
+    this.accentColor,
     this.bare = false,
   });
 
@@ -196,6 +200,8 @@ class TTableMobileCard<T, K> extends StatelessWidget {
     final active = TTableCellScope.maybeOf(context);
 
     Widget buildCard(Color bg) => TCard(
+          accentColor: accentColor,
+          accentSide: TCardAccentSide.start,
           margin: cardMargin,
           elevation: wTheme.elevation,
           borderRadius: wTheme.borderRadius,

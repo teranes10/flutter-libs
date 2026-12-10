@@ -165,7 +165,7 @@ class TMetricTile extends StatelessWidget {
         (compact ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : const EdgeInsets.symmetric(horizontal: 14, vertical: 12));
 
     final trendWidth = trend != null
-        ? 6 + 4 * 2 + 10 + 2 + WidthHelper.measureText(context, trend!, const TextStyle(fontSize: 9, fontWeight: FontWeight.w600))
+        ? 6 + 4 * 2 + 10 + 2 + WidthHelper.measureText(context, trend!, const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600))
         : 0.0;
     final text = [
       WidthHelper.measureText(context, label, _labelStyle(colors)),
@@ -310,7 +310,9 @@ class TMetricTile extends StatelessWidget {
 
   Widget _buildTrendBadge(BuildContext context) {
     final isUp = trendUp ?? true;
-    final trendColor = isUp ? AppColors.success : AppColors.danger;
+    final base = isUp ? AppColors.success : AppColors.danger;
+    // Light mode: a deep shade, so the small value stays readable on its pale chip.
+    final trendColor = context.colors.isDarkMode ? base : base.toMaterial().shade(700);
     final trendIcon = isUp ? HugeIcons.strokeRoundedChartAverage : HugeIcons.strokeRoundedTrendingDown;
 
     return Container(
@@ -326,7 +328,7 @@ class TMetricTile extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             trend!,
-            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: trendColor),
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: trendColor),
           ),
         ],
       ),

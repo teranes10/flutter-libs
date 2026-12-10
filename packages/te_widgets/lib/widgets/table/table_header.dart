@@ -553,7 +553,7 @@ class TTableHeader<T, K> {
     this.maxWidth,
     this.alignment,
     int itemCount = 5,
-    double itemSize = 10.0,
+    double itemSize = 14.0,
     Color? color,
     Color? unratedColor,
     bool allowHalfRating = false,

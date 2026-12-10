@@ -173,6 +173,10 @@ class TDataTable<T, K> extends StatefulWidget with TListMixin<T, K> {
   /// Custom builder for the row background color.
   final Color? Function(TListItem<T, K> item, int index)? rowColorBuilder;
 
+  /// Optional builder for a status bar on the row's leading edge (e.g. red for out of stock): a clearer status mark
+  /// than [rowColorBuilder]'s full tint, which reads like a selected row.
+  final Color? Function(TListItem<T, K> item, int index)? rowAccentBuilder;
+
   /// Overrides the card rendered in card view. See [TTable.mobileCardBuilder].
   final Widget Function(BuildContext ctx, TListItem<T, K> item, int index, VoidCallback? onTap)? mobileCardBuilder;
 
@@ -219,6 +223,7 @@ class TDataTable<T, K> extends StatefulWidget with TListMixin<T, K> {
     this.footerSticky,
     this.rowBuilder,
     this.rowColorBuilder,
+    this.rowAccentBuilder,
     this.mobileCardBuilder,
     this.dense,
     this.optionalPaginationBar,
@@ -305,6 +310,7 @@ class _TDataTableState<T, K> extends State<TDataTable<T, K>> with TListStateMixi
         details: widget.details,
         rowBuilder: widget.rowBuilder,
         rowColorBuilder: widget.rowColorBuilder,
+        rowAccentBuilder: widget.rowAccentBuilder,
         mobileCardBuilder: widget.mobileCardBuilder,
         beforeItemsBuilder: widget.beforeItemsBuilder,
         rowHeightHint: widget.rowHeightHint,

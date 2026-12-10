@@ -19,17 +19,7 @@ class _ButtonsPageState extends State<ButtonsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Button Components',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Customizable button widgets with multiple variants, sizes, and states.',
-            style: TextStyle(fontSize: 16, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Button Components', subtitle: 'Customizable button widgets with multiple variants, sizes, and states.'),
 
           // Solid Buttons
           WidgetDocCard(

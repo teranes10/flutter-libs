@@ -197,7 +197,8 @@ class _TProgressBarState extends State<TProgressBar> with SingleTickerProviderSt
 
     final defaultValueStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
     final effectiveValueStyle = (widget.valueStyle != null ? defaultValueStyle.merge(widget.valueStyle) : defaultValueStyle).copyWith(
-      color: widget.valueStyle?.color ?? progressColor.toMaterial().shade400,
+      // Light mode: a deep shade, so small orange/green values stay readable on white.
+      color: widget.valueStyle?.color ?? progressColor.toMaterial().shade(colors.isDarkMode ? 300 : 700),
     );
 
     final effectivePosition = (widget.inline == true && widget.valuePosition == TProgressValuePosition.topRight)

@@ -77,6 +77,9 @@ class TTableRowCard<T, K> extends StatelessWidget {
   /// Custom background color for the row.
   final Color? backgroundColor;
 
+  /// Status bar on the leading edge (see [TTable.rowAccentBuilder]).
+  final Color? accentColor;
+
   /// Creates a table row card.
   /// Renders only the row cells, without the card surface or built-in tree chevron/indent.
   /// Used inside a [TTreeCard] which supplies the surface and the tree connectors.
@@ -110,6 +113,7 @@ class TTableRowCard<T, K> extends StatelessWidget {
     this.onTap,
     this.onRemove,
     this.backgroundColor,
+    this.accentColor,
     this.bare = false,
   });
 
@@ -146,15 +150,20 @@ class TTableRowCard<T, K> extends StatelessWidget {
     final content = _buildContent(context, colors, wTheme, controller, isDense, indentWidth);
     if (bare) return content;
 
-    final hover = colors.onSurface.withAlpha(12);
-    final activeTint = colors.onSurface.withAlpha(6); // lighter than hover
+    // Accent tints rather than grey, which reads as a smudge on the coloured light background.
+    final hover = colors.primary.withAlpha(18);
+    final activeTint = colors.primary.withAlpha(9); // lighter than hover
     final active = TTableCellScope.maybeOf(context);
 
     Widget buildCard(Color bg) => TCard(
+          accentColor: accentColor,
+          accentSide: TCardAccentSide.start,
           margin: wTheme.margin,
           elevation: wTheme.elevation,
           borderRadius: wTheme.borderRadius,
-          borderColor: Colors.transparent,
+          // Light mode: a hairline edge so white rows separate from the light grey page.
+          borderColor:
+              colors.isDarkMode ? Colors.transparent : (isSelected ? colors.primary.withAlpha(70) : colors.outlineVariant.withAlpha(60)),
           backgroundColor: bg,
           padding: wTheme.padding,
           // A non-null tap keeps the InkWell enabled; the tint itself is painted via [bg] below.

@@ -10,10 +10,10 @@ class LayoutThemeToggleButton extends ConsumerWidget {
     final isDark = context.isDarkMode;
 
     return TButton(
-      size: TButtonSize.xs.copyWith(icon: 16),
+      size: TButtonSize.xs.copyWith(icon: 18),
       type: TButtonType.icon,
       icon: HugeIcons.strokeRoundedSunSnow,
-      color: Colors.yellow.shade700,
+      color: context.isDarkMode ? Colors.yellow.shade700 : Colors.amber.shade800,
       activeIcon: HugeIcons.strokeRoundedGhost,
       activeColor: Colors.cyan.shade600,
       active: isDark,
@@ -43,7 +43,7 @@ class LayoutColorToggleButton extends ConsumerWidget {
           ),
       ],
       child: TButton(
-        size: TButtonSize.xs.copyWith(icon: 16),
+        size: TButtonSize.xs.copyWith(icon: 18),
         type: TButtonType.icon,
         icon: HugeIcons.strokeRoundedPaintBoard,
         color: selectedColorOption.color,
@@ -87,7 +87,7 @@ class _LayoutFullscreenToggleButtonState extends State<LayoutFullscreenToggleBut
     final colors = context.colors;
 
     return TButton(
-      size: TButtonSize.xxs.copyWith(icon: 14),
+      size: TButtonSize.xs.copyWith(icon: 18),
       type: TButtonType.icon,
       icon: HugeIcons.strokeRoundedFullscreen,
       activeIcon: HugeIcons.strokeRoundedArrowShrink,
@@ -112,7 +112,7 @@ class LayoutLogoutButton extends StatelessWidget {
     return TButton(
       type: TButtonType.icon,
       icon: HugeIcons.strokeRoundedLogout01,
-      size: TButtonSize.xs.copyWith(icon: 16),
+      size: TButtonSize.xs.copyWith(icon: 18),
       color: colors.onSurfaceVariant,
       tooltip: 'Log out',
       onPressed: (_) => onLogout?.call(),

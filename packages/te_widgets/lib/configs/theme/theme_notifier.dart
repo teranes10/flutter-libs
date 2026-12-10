@@ -79,9 +79,8 @@ enum TSidebarMode {
 class TThemeState {
   final ThemeMode themeMode;
 
-  /// Mode to hand to MaterialApp. Glass currently ships dark-only: with glass on, light and dark both render dark
-  /// (the light glass look isn't finished). The stored [themeMode] is kept, so it applies again when glass is off.
-  ThemeMode get effectiveThemeMode => glass ? ThemeMode.dark : themeMode;
+  /// Mode to hand to MaterialApp: glass has both a light look (frosted white over the palette wash) and a dark one.
+  ThemeMode get effectiveThemeMode => themeMode;
   final int primaryColorIndex;
 
   /// Where the profile is shown (see [TProfilePosition]).
@@ -227,7 +226,7 @@ class TThemeState {
               ),
             )
         : baseBuilder;
-    if (lightOverrides.isEmpty && darkOverrides.isEmpty && customColor == null) {
+    if (lightOverrides.isEmpty && darkOverrides.isEmpty && _accentColor == null) {
       return glass ? base.copyWith(widgetThemeBuilder: builder) : base;
     }
     return TAppTheme(
@@ -399,10 +398,13 @@ Future<void> initializeApp({
   }
 
   _initialPrimaryColorIndex = p.getInt(primaryColorIndexKey) ?? primaryColorIndex ?? 0;
+  // Nothing chosen in code: the default palette's accent, so buttons and outlines match the teal background. A
+  // background image picks its own accent from the photo instead (see the asset loading below).
+  final startAccent = primaryColor ?? (glassImageAsset == null ? TGlassTuning.defaultAccent : null);
   final customValue = p.getInt(customColorKey);
   // A code-set primaryColor applies only while the user has not picked an accent (swatch or custom) themselves.
   _initialCustomColor =
-      customValue != null ? Color(customValue) : (p.containsKey(primaryColorIndexKey) || primaryColorIndex != null ? null : primaryColor);
+      customValue != null ? Color(customValue) : (p.containsKey(primaryColorIndexKey) || primaryColorIndex != null ? null : startAccent);
   Map<String, int> readOverrides(String mode) {
     try {
       final raw = p.getString('${schemeOverridesKey}_$mode');

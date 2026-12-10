@@ -177,10 +177,11 @@ class CrudPage extends StatelessWidget {
         TKeyValue.text('Rating', '${item.rating} / 5.0'),
       ],
       expandedBuilder: (ctx, item, index) => ProductDetailPanel(product: item.data),
-      rowColorBuilder: (item, index) {
-        if (item.data.stock < 5) return AppColors.danger.withAlpha(15);
-        if (item.data.stock < 10) return AppColors.warning.withAlpha(15);
-        return null; // Use default background color
+      // Low stock: a status bar on the row's leading edge instead of a full tint (which reads like a selected row).
+      rowAccentBuilder: (item, index) {
+        if (item.data.stock < 5) return AppColors.danger;
+        if (item.data.stock < 10) return AppColors.warning;
+        return null;
       },
       controller: controller,
       archiveController: archiveController,

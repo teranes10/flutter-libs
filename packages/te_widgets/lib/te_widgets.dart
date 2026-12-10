@@ -9,6 +9,7 @@ export 'package:hugeicons/hugeicons.dart';
 export 'configs/widget-theme/widget_theme.dart';
 export 'widgets/surface/container.dart';
 export 'widgets/surface/glass.dart';
+export 'widgets/surface/on_wash.dart';
 export 'widgets/surface/glass_image_store.dart';
 export 'widgets/surface/glass_image_palette.dart';
 export 'helpers/blurhash/blurhash.dart';
@@ -182,6 +183,7 @@ export 'widgets/key-value-section/key_value_section.dart';
 export 'widgets/key-value-section/key_value_theme.dart';
 
 export 'widgets/aligned-row/aligned_row.dart';
+export 'widgets/page-header/page_header.dart';
 export 'widgets/page-wrapper/page_wrapper.dart';
 export 'widgets/action-bar/action_bar.dart';
 export 'widgets/input-container/option_tile.dart';

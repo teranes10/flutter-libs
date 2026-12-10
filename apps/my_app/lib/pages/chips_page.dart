@@ -12,17 +12,7 @@ class ChipsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Chips',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Compact elements that represent an attribute, text, entity, or action.',
-            style: TextStyle(fontSize: 16, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Chips', subtitle: 'Compact elements that represent an attribute, text, entity, or action.'),
 
           // Chip Sizing (sm, md, lg)
           WidgetDocCard(

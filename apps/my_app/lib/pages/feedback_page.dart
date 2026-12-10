@@ -12,17 +12,7 @@ class FeedbackPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Header
-          Text(
-            'Feedback & Status',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: context.colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Components that provide feedback, status updates, or notifications.',
-            style: TextStyle(fontSize: 16, color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 32),
+          TPageHeader(title: 'Feedback & Status', subtitle: 'Components that provide feedback, status updates, or notifications.'),
 
           // ==================== BADGE ====================
           WidgetDocCard(

@@ -255,7 +255,9 @@ class TChip extends StatelessWidget {
     final effectiveVariant = type ?? theme.chipType;
     final wTheme = context.getWidgetTheme(effectiveVariant, mColor);
     final mBackgroundColor = background ?? wTheme.container;
-    final mTextColor = textColor ?? wTheme.onContainer;
+    final glassStyle = TGlassStyle.resolve(context);
+    // Light glass: the chip's fill turns translucent, so its text takes a deeper shade to keep its contrast.
+    final mTextColor = textColor ?? (glassStyle != null && !context.colors.isDarkMode ? wTheme.color.shade(700) : wTheme.onContainer);
 
     final scope = THighlightScope.maybeOf(context);
     final effectiveSize = size ?? (scope != null ? TChipSize.forFont(scope.fontSize) : _defaultSize);
@@ -265,8 +267,6 @@ class TChip extends StatelessWidget {
     final effectiveFontSize = effectiveSize.fontSize;
     final effectiveIconSize = effectiveSize.iconSize;
     final effectiveSpacing = effectiveSize.spacing;
-
-    final glassStyle = TGlassStyle.resolve(context);
 
     return InkWell(
       onTap: onTap,

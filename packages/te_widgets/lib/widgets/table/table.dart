@@ -154,6 +154,10 @@ class TTable<T, K> extends StatefulWidget with TListMixin<T, K> {
   /// Custom builder for the row background color.
   final Color? Function(TListItem<T, K> item, int index)? rowColorBuilder;
 
+  /// Optional builder for a status bar on the row's leading edge (e.g. red for out of stock): a clearer status mark
+  /// than [rowColorBuilder]'s full tint, which reads like a selected row.
+  final Color? Function(TListItem<T, K> item, int index)? rowAccentBuilder;
+
   /// Overrides the card rendered in card view (small screens / card / grid modes).
   ///
   /// [onTap] opens the item's details when the table is expandable, otherwise null.
@@ -207,6 +211,7 @@ class TTable<T, K> extends StatefulWidget with TListMixin<T, K> {
     this.dense,
     this.rowBuilder,
     this.rowColorBuilder,
+    this.rowAccentBuilder,
     this.mobileCardBuilder,
     this.beforeItemsBuilder,
     this.rowHeightHint,
@@ -864,6 +869,7 @@ class _TTableState<T, K> extends State<TTable<T, K>> with TListStateMixin<T, K, 
       expandIcon: widget.details?.expandIcon,
       collapseIcon: widget.details?.collapseIcon,
       backgroundColor: widget.rowColorBuilder?.call(item, index),
+      accentColor: widget.rowAccentBuilder?.call(item, index),
     );
   }
 
@@ -1036,6 +1042,7 @@ class _TTableState<T, K> extends State<TTable<T, K>> with TListStateMixin<T, K, 
       expandIcon: widget.details?.expandIcon,
       collapseIcon: widget.details?.collapseIcon,
       backgroundColor: widget.rowColorBuilder?.call(item, index),
+      accentColor: widget.rowAccentBuilder?.call(item, index),
     );
   }
 }
