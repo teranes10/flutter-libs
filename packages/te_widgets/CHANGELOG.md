@@ -1,3 +1,7 @@
+## 4.8.3
+
+ - **FIX**(te_widgets): crud table keeps loading for items: null, section forms rebuild on their structure changes, modals over a web map. ([06f7d606](https://github.com/teranes10/flutter-libs/commit/06f7d606cc9d63f6007785f1710a0314752dd02f))
+
 ## 4.8.2
 
  - **FIX**(te_widgets): lagoon glass palette and proper light liquid glass, page headers on the light wash, row accents and light-mode table polish. ([f1d6b602](https://github.com/teranes10/flutter-libs/commit/f1d6b602d4ab87259afd3e6929c5d1eb427a253d))

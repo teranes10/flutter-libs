@@ -1,3 +1,7 @@
+## 4.1.12
+
+ - **FIX**(te_map): Google map in the location picker when a map id is set. ([a7adfaae](https://github.com/teranes10/flutter-libs/commit/a7adfaaefbf5e9bfe0ac4d7f367aeee1bca83ad2))
+
 ## 4.1.11
 
  - Update a dependency to the latest release.

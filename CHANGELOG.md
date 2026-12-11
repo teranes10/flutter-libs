@@ -3,6 +3,41 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-12
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`te_map` - `v4.1.12`](#te_map---v4112)
+ - [`te_widgets` - `v4.8.3`](#te_widgets---v483)
+ - [`te_editor` - `v3.5.8`](#te_editor---v358)
+ - [`te_scanner` - `v3.2.20`](#te_scanner---v3220)
+
+Packages with dependency updates only:
+
+> Packages listed below depend on other packages in this workspace that have had changes. Their versions have been incremented to bump the minimum dependency versions of the packages they depend upon in this project.
+
+ - `te_editor` - `v3.5.8`
+ - `te_scanner` - `v3.2.20`
+
+---
+
+#### `te_map` - `v4.1.12`
+
+ - **FIX**(te_map): Google map in the location picker when a map id is set. ([a7adfaae](https://github.com/teranes10/flutter-libs/commit/a7adfaaefbf5e9bfe0ac4d7f367aeee1bca83ad2))
+
+#### `te_widgets` - `v4.8.3`
+
+ - **FIX**(te_widgets): crud table keeps loading for items: null, section forms rebuild on their structure changes, modals over a web map. ([06f7d606](https://github.com/teranes10/flutter-libs/commit/06f7d606cc9d63f6007785f1710a0314752dd02f))
+
+
 ## 2026-12-11
 
 ### Changes
