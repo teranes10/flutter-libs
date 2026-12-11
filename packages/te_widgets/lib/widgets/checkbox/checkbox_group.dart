@@ -94,7 +94,8 @@ class TCheckboxGroup<T> extends StatefulWidget
   final bool tile;
 
   /// Tile layout (tile mode only). [Axis.horizontal]: full-width row tiles stacked in a column. [Axis.vertical]:
-  /// icon-above-label tiles side by side in one row (equal widths, description as tooltip).
+  /// icon-above-label tiles side by side in equal widths, wrapping to more rows when narrow ([TOptionTileGrid]),
+  /// with the description as tooltip.
   final Axis tileDirection;
 
   /// Creates a checkbox group.
@@ -354,14 +355,7 @@ class _TCheckboxGroupState<T> extends State<TCheckboxGroup<T>>
     }
 
     if (widget.tile && widget.tileDirection == Axis.vertical) {
-      // Equal-height tiles side by side (same approach as TRadioGroup).
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: widget.runSpacing,
-          children: [for (final item in items) Expanded(child: item)],
-        ),
-      );
+      return TOptionTileGrid(spacing: widget.runSpacing, children: items);
     }
 
     return widget.vertical || widget.tile

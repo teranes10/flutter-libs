@@ -267,3 +267,40 @@ class TOptionTile extends StatelessWidget {
     }
   }
 }
+
+/// Icon-above-label [TOptionTile]s side by side in equal widths, wrapping to more rows when a tile would get narrower than [minTileWidth].
+/// Tiles in a row share the tallest tile's height; a short last row keeps the same tile width (it is not stretched).
+class TOptionTileGrid extends StatelessWidget {
+  const TOptionTileGrid({super.key, required this.children, this.spacing = 8, this.minTileWidth = 140});
+
+  final List<Widget> children;
+  final double spacing;
+  final double minTileWidth;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          final n = children.length;
+          if (n == 0) return const SizedBox.shrink();
+          final fit = box.maxWidth.isFinite ? ((box.maxWidth + spacing) / (minTileWidth + spacing)).floor() : n;
+          final perRow = fit.clamp(1, n);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: spacing,
+            children: [
+              for (var start = 0; start < n; start += perRow)
+                // equal-height tiles: the field gives no height bound, so measure the tallest instead of stretching blindly
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: spacing,
+                    children: [
+                      for (var i = start; i < start + perRow; i++) Expanded(child: i < n ? children[i] : const SizedBox.shrink()),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+}

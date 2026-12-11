@@ -46,4 +46,25 @@ void main() {
     expect(find.text('Within 2 h'), findsOneWidget);
     expect(tester.getCenter(find.text('Urgent')).dy, lessThan(tester.getCenter(find.text('Same-day')).dy));
   });
+
+  testWidgets('vertical tiles wrap to more rows instead of squeezing, keeping one tile width', (tester) async {
+    tester.view.physicalSize = const Size(616, 800); // 584 wide inside the padding: four 140 tiles per row
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(TRadioGroup<String>(
+      label: 'Service',
+      tile: true,
+      tileDirection: Axis.vertical,
+      items: [
+        for (var i = 0; i < 6; i++) TRadioGroupItem(value: 's$i', label: 'Service $i', icon: HugeIcons.strokeRoundedTruck),
+      ],
+    )));
+    expect(tester.takeException(), isNull);
+    final tiles = find.byType(TOptionTile);
+    final rows = {for (var i = 0; i < 6; i++) tester.getTopLeft(tiles.at(i)).dy};
+    expect(rows, hasLength(2), reason: 'four on the first row, two on the next');
+    expect(tester.getTopLeft(tiles.at(3)).dy, tester.getTopLeft(tiles.at(0)).dy);
+    expect(tester.getTopLeft(tiles.at(4)).dy, greaterThan(tester.getTopLeft(tiles.at(0)).dy));
+    expect(tester.getSize(tiles.at(5)).width, tester.getSize(tiles.at(0)).width, reason: 'the short last row is not stretched');
+  });
 }

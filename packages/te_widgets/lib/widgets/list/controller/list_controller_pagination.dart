@@ -236,6 +236,7 @@ extension TListControllerPagination<T, K> on TListController<T, K> {
     Map<String, dynamic>? advancedSearch,
     bool append = false,
     bool keepLoaded = false,
+    bool settle = false,
   }) {
     if (itemsPerPage != null && localItems.isEmpty && displayItems.isEmpty) {
       updateState(who: who ?? '_applyLocalPagination', itemsPerPage: itemsPerPage);
@@ -304,7 +305,9 @@ extension TListControllerPagination<T, K> on TListController<T, K> {
           : append || keptCount != null
               ? rawDisplayItems.length < filteredCount
               : ((effectivePage - 1) * effectiveItemsPerPage + rawDisplayItems.length) < filteredCount,
-      loading: false,
+      // A client-side list has nothing to load: its loading state belongs to the owner (e.g. TCrudTable's `items: null`). Only new items
+      // ([settle], from updateItems) end it; a refresh, page, search or filter change while loading must not turn it into "no data".
+      loading: settle ? false : value.loading,
       fetching: false,
       error: null,
     );

@@ -343,12 +343,31 @@ class _TFormBuilderState extends State<TFormBuilder> {
     super.initState();
     _initTabController();
     widget.controller?._attach(this);
-    widget.input?.structureChanges?.addListener(_onStructureChanged);
+    _listenStructure();
+  }
+
+  /// What can change the form's shape: the form's own [TFormBase.structureChanges] and those of the forms its sections show
+  /// ([TFormTab.form]), whose fields are built here too (e.g. a section's "Edit" that opens more fields).
+  List<Listenable> _structureSources = const [];
+
+  void _listenStructure() {
+    final sources = <Listenable?>{widget.input?.structureChanges, for (final tab in _tabs) tab.input?.structureChanges}
+        .whereType<Listenable>()
+        .toList();
+    for (final l in _structureSources) {
+      l.removeListener(_onStructureChanged);
+    }
+    for (final l in sources) {
+      l.addListener(_onStructureChanged);
+    }
+    _structureSources = sources;
   }
 
   /// The form's sections changed shape: read them again. A section that went away cannot stay selected.
   void _onStructureChanged() {
     if (!mounted) return;
+    // sections may have come or gone: follow their forms' changes too
+    _listenStructure();
     final tabs = _tabs;
     if (tabs.isNotEmpty && !tabs.any((t) => t.effectiveValue == _tabController.value)) {
       _tabController.selectTab(tabs.first.effectiveValue);
@@ -390,15 +409,14 @@ class _TFormBuilderState extends State<TFormBuilder> {
       oldWidget.controller?._detach(this);
       widget.controller?._attach(this);
     }
-    if (widget.input?.structureChanges != oldWidget.input?.structureChanges) {
-      oldWidget.input?.structureChanges?.removeListener(_onStructureChanged);
-      widget.input?.structureChanges?.addListener(_onStructureChanged);
-    }
+    _listenStructure();
   }
 
   @override
   void dispose() {
-    widget.input?.structureChanges?.removeListener(_onStructureChanged);
+    for (final l in _structureSources) {
+      l.removeListener(_onStructureChanged);
+    }
     widget.controller?._detach(this);
     _claimed?._releaseSections(this);
     _tabController.removeListener(_onTabControllerChanged);

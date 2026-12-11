@@ -71,10 +71,10 @@ extension TListControllerItems<T, K> on TListController<T, K> {
 
     if (!isServerSide) {
       if (append) {
-        _executePaginationAction('updateItems', page: 1);
+        _applyLocalPagination(who: 'updateItems', page: 1, settle: true);
       } else {
         final loadedMore = value.itemsPerPage > 0 && value.displayItems.length > value.itemsPerPage;
-        _applyLocalPagination(who: 'updateItems', keepLoaded: loadedMore);
+        _applyLocalPagination(who: 'updateItems', keepLoaded: loadedMore, settle: true);
       }
     } else if (!append) {
       // Server-side: reflect updated item count in state without re-fetching.

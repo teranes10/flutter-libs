@@ -92,6 +92,11 @@ class TModal extends StatelessWidget {
 
   final Function(BuildContext context, Widget child)? layoutBuilder;
 
+  /// The modal opens over a platform view (a web map, a video) that the glass blur cannot reach, so a see-through glass card would show it
+  /// unblurred behind the text. The card then gets the dense overlay fill with the layout's own background painted inside ([TGlassBackdrop]),
+  /// like popovers and menus over a map. No effect without glass.
+  final bool overPlatformView;
+
   /// Creates a modal dialog.
   const TModal(
     this.child, {
@@ -107,6 +112,7 @@ class TModal extends StatelessWidget {
     this.fullscreen = false,
     this.actions,
     this.layoutBuilder,
+    this.overPlatformView = false,
   });
 
   @override
@@ -131,7 +137,11 @@ class TModal extends StatelessWidget {
 
     const preferredTopRatio = 0.165;
 
+    // Neither tap catcher is exposed to semantics: a tappable semantics node gets `pointer-events: all` on the web, and these span the whole
+    // screen and the whole card, so they would swallow every pointer event over platform views inside the modal (a Google map, a video).
+    // Screen readers close the modal with its close button.
     return GestureDetector(
+      excludeFromSemantics: true,
       onTap: () {
         if (!persistent) {
           onClose?.call();
@@ -142,13 +152,14 @@ class TModal extends StatelessWidget {
         body: CustomSingleChildLayout(
           delegate: _ModalPositionDelegate(preferredTopRatio: preferredTopRatio),
           child: GestureDetector(
+            excludeFromSemantics: true,
             onTap: () {}, // Prevent tap propagation
             child: TGlassSurface.wrap(
               context,
               radius: mBorderRadius,
-              color: colors.surface,
+              color: overPlatformView ? TGlassSurface.overlayTint(context) : colors.surface,
               // Modals sit over a busy page, so they are more opaque than inline panels.
-              alpha: colors.isDarkMode ? null : 200,
+              alpha: overPlatformView ? TGlassTuning.overlayFillAlpha : (colors.isDarkMode ? null : 200),
               child: Material(
                 color: TGlassStyle.resolve(context) != null ? Colors.transparent : colors.surface,
                 borderRadius: mBorderRadius,
@@ -160,7 +171,7 @@ class TModal extends StatelessWidget {
                   foregroundDecoration: TGlassStyle.resolve(context) == null || colors.isDarkMode
                       ? null
                       : BoxDecoration(borderRadius: mBorderRadius, border: Border.all(color: colors.outline.withAlpha(70))),
-                  child: layoutBuilder?.call(context, child) ?? _layout(context, colors, child),
+                  child: _backed(context, mBorderRadius, layoutBuilder?.call(context, child) ?? _layout(context, colors, child)),
                 ),
               ),
             ),
@@ -169,6 +180,9 @@ class TModal extends StatelessWidget {
       ),
     );
   }
+
+  Widget _backed(BuildContext context, BorderRadius radius, Widget content) =>
+      overPlatformView ? TGlassBackdrop(borderRadius: radius, child: content) : content;
 
   Widget _layout(BuildContext context, ColorScheme colors, Widget child) {
     return Column(

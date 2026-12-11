@@ -40,7 +40,7 @@ import 'package:te_widgets/te_widgets.dart';
 class TFormService {
   /// Shows a form in a modal dialog.
   ///
-  /// Returns the form instance if saved, null if cancelled.
+  /// Returns the form instance if saved, null if cancelled. [overPlatformView]: the form opens over a web map (see [TModal.overPlatformView]).
   static Future<T?> show<T extends TFormBase>(
     BuildContext context,
     T input, {
@@ -48,6 +48,7 @@ class TFormService {
     bool? showCloseButton,
     double? width,
     bool showFormTypeToggle = true,
+    bool overPlatformView = false,
   }) {
     final hasSubForms = input.hasSubForms;
     ValueNotifier<TFormType>? formTypeNotifier;
@@ -76,6 +77,7 @@ class TFormService {
       showCloseButton: showCloseButton ?? input.isFormCloseButton,
       width: width ?? input.formWidth,
       actions: context.isMobile ? [] : modalActions,
+      overPlatformView: overPlatformView,
       (mContext) {
         final content = _TFormContent<T>(
           input: input,

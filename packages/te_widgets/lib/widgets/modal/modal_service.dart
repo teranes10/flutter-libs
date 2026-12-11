@@ -14,6 +14,10 @@ class TModalService {
   /// - [width]: The width of the modal (default 500).
   /// - [title]: The title text for the default header.
   /// - [showCloseButton]: Whether to show a close button.
+  /// - [hostsPlatformView]: The modal shows a platform view (a Google map, a video, an iframe). On the web, Flutter's dialog route covers
+  ///   the whole screen with a semantics node that takes every pointer event when semantics are on, so the platform view would never get a
+  ///   click, drag or wheel. This opens the same-looking dialog without it.
+  /// - [overPlatformView]: The modal opens OVER a platform view (a web map) the glass blur cannot reach: see [TModal.overPlatformView].
   static Future<T?> show<T>(
     BuildContext context,
     TModalWidgetBuilder<T> builder, {
@@ -27,30 +31,55 @@ class TModalService {
     bool? showCloseButton,
     List<Widget>? actions,
     Widget Function(BuildContext context, Widget child)? layoutBuilder,
+    bool hostsPlatformView = false,
+    bool overPlatformView = false,
   }) {
-    return showDialog<T>(
-      context: context,
-      barrierDismissible: persistent,
-      // Glass + light: a faint cool tint; the default black54 greys the page, a white veil makes the modal vanish.
-      barrierColor: TGlassStyle.resolve(context) != null && !context.colors.isDarkMode ? context.colors.primary.withAlpha(38) : null,
-      builder: (BuildContext dialogContext) {
-        final mContext = TModalContext<T>(dialogContext);
+    // Glass + light: a faint cool tint; the default black54 greys the page, a white veil makes the modal vanish.
+    final barrierColor = TGlassStyle.resolve(context) != null && !context.colors.isDarkMode ? context.colors.primary.withAlpha(38) : null;
+    Widget build(BuildContext dialogContext) {
+      final mContext = TModalContext<T>(dialogContext);
 
-        return TModal(
-          builder.call(mContext),
-          persistent: persistent,
-          width: width,
-          fullscreen: fullscreen,
-          gap: gap,
-          title: title,
-          showCloseButton: showCloseButton,
-          actions: actions,
-          layoutBuilder: layoutBuilder,
-          onClose: () {
-            Navigator.of(dialogContext).pop();
-          },
-        );
-      },
+      return TModal(
+        builder.call(mContext),
+        persistent: persistent,
+        width: width,
+        fullscreen: fullscreen,
+        gap: gap,
+        title: title,
+        showCloseButton: showCloseButton,
+        actions: actions,
+        layoutBuilder: layoutBuilder,
+        overPlatformView: overPlatformView,
+        onClose: () {
+          Navigator.of(dialogContext).pop();
+        },
+      );
+    }
+
+    if (hostsPlatformView) return _showWithoutSemanticsBarrier<T>(context, build, persistent: persistent, barrierColor: barrierColor);
+    return showDialog<T>(context: context, barrierDismissible: persistent, barrierColor: barrierColor, builder: build);
+  }
+
+  /// [showDialog] as it looks (root navigator, captured themes, safe area, 150 ms ease-out fade, black54 barrier) without the opaque semantics
+  /// node its [DialogRoute] wraps around the page.
+  static Future<T?> _showWithoutSemanticsBarrier<T>(
+    BuildContext context,
+    WidgetBuilder builder, {
+    required bool persistent,
+    Color? barrierColor,
+  }) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final themes = InheritedTheme.capture(from: context, to: navigator.context);
+    return navigator.push<T>(
+      RawDialogRoute<T>(
+        barrierDismissible: persistent,
+        barrierColor: barrierColor ?? Colors.black54,
+        barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        transitionDuration: const Duration(milliseconds: 150),
+        pageBuilder: (context, animation, secondary) => themes.wrap(SafeArea(child: Builder(builder: builder))),
+        transitionBuilder: (context, animation, secondary, child) =>
+            FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
+      ),
     );
   }
 
@@ -70,6 +99,8 @@ class TModalService {
     bool? showCloseButton,
     List<Widget>? actions,
     Widget Function(BuildContext context, Widget child)? layoutBuilder,
+    bool hostsPlatformView = false,
+    bool overPlatformView = false,
   }) {
     final layout = layoutBuilder ??
         (ctx, child) => defaultAdaptiveLayoutBuilder(
@@ -106,6 +137,8 @@ class TModalService {
       showCloseButton: showCloseButton,
       actions: actions,
       layoutBuilder: layout,
+      hostsPlatformView: hostsPlatformView,
+      overPlatformView: overPlatformView,
     );
   }
 

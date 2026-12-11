@@ -78,8 +78,9 @@ class TRadioGroup<T> extends StatefulWidget with TInputFieldMixin, TInputValueMi
   final bool tile;
 
   /// Tile layout (tile mode only). [Axis.horizontal]: full-width row tiles stacked in a column. [Axis.vertical]:
-  /// icon-above-label tiles side by side in one row (equal widths, tick badge on the selected one, the item's
-  /// description as tooltip): the form replacement for a select over a short list (about 2-5 options).
+  /// icon-above-label tiles side by side in equal widths, wrapping to more rows when narrow ([TOptionTileGrid]),
+  /// with a tick badge on the selected one and the item's description as tooltip: the form replacement for a select
+  /// over a short list.
   final Axis tileDirection;
 
   /// Creates a radio group.
@@ -319,14 +320,7 @@ class _TRadioGroupState<T> extends State<TRadioGroup<T>>
     }
 
     if (widget.tile && widget.tileDirection == Axis.vertical) {
-      // Equal-height tiles: the field gives no height bound, so measure the tallest instead of stretching blindly.
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: widget.runSpacing,
-          children: [for (final item in items) Expanded(child: item)],
-        ),
-      );
+      return TOptionTileGrid(spacing: widget.runSpacing, children: items);
     }
 
     return widget.vertical || widget.tile
