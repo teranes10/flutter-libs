@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:te_map/te_map.dart';
+import 'package:te_map/src/map_pinning/map_picker_controller.dart';
+import 'package:te_map/src/map_pinning/map_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:te_map/src/place_search.dart';
 import 'package:te_widgets/te_widgets.dart';
 
 void main() {
@@ -47,6 +53,25 @@ void main() {
       expect(find.byType(TTextField<String?>), findsOneWidget);
       expect(find.byType(TMap), findsNothing);
       expect(tester.widget<TTextField<String?>>(find.byType(TTextField<String?>)).readOnly, isTrue);
+    });
+
+    testWidgets('A builder replaces the read-only field and opens the same picker', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TMapPinning(
+              label: 'New address',
+              builder: (context, open) => TextButton(onPressed: open, child: const Text('Add new place')),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(TTextField<String?>), findsNothing);
+      await tester.tap(find.text('Add new place'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('New address'), findsOneWidget); // the picker's title
     });
 
     testWidgets('Two points mode renders two read-only fields in one container', (tester) async {
@@ -165,5 +190,107 @@ void suggestionTests() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Suggestions'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  group('TPlaceSearch.onResolve', () {
+    test('finds the coordinates of a custom result without the built-in lookup', () async {
+      final search = TPlaceSearch(
+        onResolve: (p) async =>
+            TPlaceResult(address: p.address, coordinates: '-27.4, 153.0', latitude: -27.4, longitude: 153.0, placeId: p.placeId),
+      );
+      final r = await search.resolve(const TPlaceResult(address: 'Depot', coordinates: '', latitude: 0, longitude: 0, placeId: 'x'));
+      expect((r?.latitude, r?.longitude, r?.placeId), (-27.4, 153.0, 'x'));
+      search.dispose();
+    });
+
+    test('leaves a result that already has coordinates alone', () async {
+      var called = false;
+      final search = TPlaceSearch(
+        onResolve: (p) async {
+          called = true;
+          return null;
+        },
+      );
+      const place = TPlaceResult(address: 'Depot', coordinates: '-27.4, 153.0', latitude: -27.4, longitude: 153.0);
+      expect(await search.resolve(place), same(place));
+      expect(called, isFalse);
+      search.dispose();
+    });
+  });
+
+  group('TGoogleMapView', () {
+    tearDown(() {
+      TMapConfig.googleMapId = null;
+      TMapConfig.googleMapsReady = null;
+    });
+
+    testWidgets('the picker draws a Google map when a map id is set; it waits for Google to be ready', (tester) async {
+      TMapConfig.googleMapId = 'map-id';
+      TMapConfig.googleMapsReady = () => Completer<void>().future; // still loading
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: TGoogleMapView(center: LatLng(-27.47, 153.03), height: 300)),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(TMap), findsNothing);
+    });
+
+    testWidgets('when Google cannot load it falls back to flutter_map', (tester) async {
+      TMapConfig.googleMapId = 'map-id';
+      TMapConfig.googleMapsReady = () => Future<void>.error(StateError('no key'));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: TGoogleMapView(center: LatLng(-27.47, 153.03), height: 300)),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(TMap), findsOneWidget);
+    });
+  });
+
+  group('rememberPlaces: false', () {
+    testWidgets('no saved / recent, no Save; the current location floats over the map; nothing recorded on the device', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      TMapPickerResult? done;
+      final controller = TMapPickerController(
+        isTwoPoints: false,
+        rememberPlaces: false,
+        from: const LatLng(-27.47, 153.03),
+        fromAddress: '1 Test St',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => done = await showTMapPicker(
+                  context,
+                  controller: controller,
+                  config: const TMapPickerConfig(title: 'Where'),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(find.text('Saved'), findsNothing);
+      expect(find.text('Recent'), findsNothing);
+      expect(find.text('Save'), findsNothing);
+      expect(find.text('Use current location'), findsOneWidget);
+
+      await tester.tap(find.text('Use this location'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(done?.fromAddress, '1 Test St');
+      expect((await SharedPreferences.getInstance()).getStringList('previous_selections'), isNull);
+    });
   });
 }

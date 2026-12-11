@@ -33,6 +33,28 @@ class TMapConfig {
   static MapTileType get defaultMapType => mapType ?? ((googleMapApiKey?.isNotEmpty ?? false) ? MapTileType.google : MapTileType.osm);
 
   static LatLng mapCenter = LatLng(9.663812, 80.006043);
+
+  /// In dark mode, maps without a dark style of their own (Google tiles, an [osmTileUrl] without `{style}`) are drawn dark by inverting their
+  /// colours. False shows them in their normal light style instead; a tile source with a real dark style still uses it.
+  static bool tintTilesInDarkMode = true;
+
+  /// A Google Map ID (cloud-based map style). When set, the location picker draws a Google map (google_maps_flutter) styled by it; otherwise
+  /// it draws [mapType] tiles with flutter_map. On the web its dark variant is used in dark mode when the style has one.
+  static String? googleMapId;
+
+  /// Android / iOS: a Map ID for dark mode (these platforms cannot switch a Map ID's colour scheme). Null keeps [googleMapId].
+  static String? googleMapIdDark;
+
+  /// Makes the Google map usable before it is shown, e.g. on the web loads the Maps JavaScript API (with its `maps` and `marker` libraries).
+  /// A failure falls back to flutter_map. Null = already available (a script tag in index.html, or a mobile build with the key in its manifest).
+  static Future<void> Function()? googleMapsReady;
+
+  /// Default for the location picker's local place history: its Saved and Recent lists, the Save button, and recording each picked place on
+  /// the device. False suits apps whose places live on a server (the picker is then just search + map).
+  static bool rememberPlaces = true;
+
+  /// The location picker draws a Google map ([googleMapId] is set).
+  static bool get usesGoogleMap => googleMapId?.isNotEmpty ?? false;
 }
 
 class TMapPin {
@@ -80,7 +102,7 @@ enum MapTileType { google, osm, satellite }
 
 /// Inverts light map tiles for dark mode.
 Widget tintForTheme(Widget tileLayer, bool darkMode) {
-  if (!darkMode) return RepaintBoundary(child: tileLayer);
+  if (!darkMode || !TMapConfig.tintTilesInDarkMode) return RepaintBoundary(child: tileLayer);
   return RepaintBoundary(
     child: ColorFiltered(
       colorFilter: const ColorFilter.matrix(<double>[
@@ -129,7 +151,8 @@ Widget buildTileLayer({
         userAgentPackageName: packageName,
         keepBuffer: keepBuffer,
       );
-      if (darkMode) {
+      // a url with {style} already gets dark tiles above; with tinting off the rest stay light
+      if (darkMode && TMapConfig.tintTilesInDarkMode) {
         return RepaintBoundary(
           child: ColorFiltered(
             colorFilter: const ColorFilter.matrix(<double>[

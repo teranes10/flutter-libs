@@ -11,7 +11,7 @@ import 'place_autocomplete.dart';
 /// Place search used by [TPlaceAutoComplete] and the location picker:
 /// Google Places when an API key is available, OpenStreetMap otherwise.
 class TPlaceSearch {
-  TPlaceSearch({this.googleMapApiKey, this.config, this.limit = 5, this.onLoad});
+  TPlaceSearch({this.googleMapApiKey, this.config, this.limit = 5, this.onLoad, this.onResolve});
 
   String? googleMapApiKey;
   TGooglePlacesConfig? config;
@@ -19,6 +19,9 @@ class TPlaceSearch {
 
   /// Optional custom loader that replaces the built-in search.
   TLoadListener<TPlaceResult>? onLoad;
+
+  /// Optional custom lookup of a place's coordinates (pairs with [onLoad]): called for a result that has none yet. Null = unresolved.
+  Future<TPlaceResult?> Function(TPlaceResult place)? onResolve;
 
   final http.Client _client = http.Client();
   String? _autoSessionToken;
@@ -77,6 +80,13 @@ class TPlaceSearch {
   /// Returns [place] with coordinates filled in (fetching Google place details
   /// when needed), or null if they could not be resolved.
   Future<TPlaceResult?> resolve(TPlaceResult place) async {
+    if (onResolve != null && place.coordinates.isEmpty && place.latitude == 0.0 && place.longitude == 0.0) {
+      try {
+        return await onResolve!(place);
+      } catch (_) {
+        return null;
+      }
+    }
     final needsDetails = _hasGoogle && (place.placeId?.isNotEmpty ?? false) && place.coordinates.isEmpty;
     if (!needsDetails) return place;
 

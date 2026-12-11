@@ -44,7 +44,10 @@ class TMapPickerController extends ChangeNotifier {
     this.active = TMapPointType.from,
     this.route,
     TLoadListener<TPlaceResult>? onLoad,
-  }) : search = TPlaceSearch(googleMapApiKey: googleMapApiKey, onLoad: onLoad),
+    Future<TPlaceResult?> Function(TPlaceResult place)? onResolve,
+    this.searchDelay = 2500,
+    this.rememberPlaces = true,
+  }) : search = TPlaceSearch(googleMapApiKey: googleMapApiKey, onLoad: onLoad, onResolve: onResolve),
        fromText = TextEditingController(text: fromAddress),
        toText = TextEditingController(text: toAddress),
        mapCenter = (active == TMapPointType.to ? to : from) ?? from ?? to ?? TMapConfig.mapCenter {
@@ -58,6 +61,12 @@ class TMapPickerController extends ChangeNotifier {
   final bool isTwoPoints;
   final String? googleMapApiKey;
 
+  /// Milliseconds to wait after the last key before searching.
+  final int searchDelay;
+
+  /// Picked places are recorded on the device (the Recent list); see [TMapConfig.rememberPlaces].
+  final bool rememberPlaces;
+
   final TPlaceSearch search;
   final TextEditingController fromText;
   final TextEditingController toText;
@@ -66,7 +75,7 @@ class TMapPickerController extends ChangeNotifier {
   /// A [TListController] owns the debounce, request cancellation and loading state.
   late final TListController<TPlaceResult, String> suggestionList = TListController<TPlaceResult, String>(
     onLoad: (options) => search.load(options.search ?? ''),
-    searchDelay: 2500,
+    searchDelay: searchDelay,
     loadOnSearchOnly: true,
     itemKey: (p) => p.placeId ?? '${p.address}|${p.latitude},${p.longitude}',
   );
@@ -351,6 +360,7 @@ class TMapPickerController extends ChangeNotifier {
   }
 
   Future<void> _remember(String address, LatLng c) async {
+    if (!rememberPlaces) return;
     if (address == 'Unknown') return;
     await TPreviousSelectionsList.record(address, c);
   }

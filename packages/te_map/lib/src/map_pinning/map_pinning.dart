@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:te_widgets/te_widgets.dart';
 
+import '../map_config.dart';
 import '../place_autocomplete.dart';
 import '../route_result.dart';
 import 'map_picker.dart';
@@ -9,6 +10,9 @@ import 'map_picker_controller.dart';
 
 /// A read-only location field. Tapping it opens a picker: a dialog on large
 /// screens, two pages (choose, then adjust on the map) on mobile.
+///
+/// [builder] replaces the field with any widget (a card, a button, a list
+/// tile...) that calls `open` to show the same picker.
 ///
 /// With [isTwoPoints] it shows a From / To pair inside one container and the
 /// picker draws the route and distance between both points.
@@ -40,6 +44,21 @@ class TMapPinning extends StatefulWidget {
   final ValueChanged<String>? onAddressChanged;
   final String? googleMapApiKey;
   final TLoadListener<TPlaceResult>? onLoad;
+
+  /// Finds the coordinates of a result from [onLoad] that has none (e.g. a
+  /// place id from your own Places backend). Null keeps the built-in lookup.
+  final Future<TPlaceResult?> Function(TPlaceResult place)? onResolve;
+
+  /// Builds what is shown instead of the default read-only text field; call
+  /// `open` to show the picker. Single point only: ignored with [isTwoPoints].
+  final Widget Function(BuildContext context, VoidCallback open)? builder;
+
+  /// Milliseconds the picker's search waits after the last key (2500 by default, to spare a paid search API).
+  final int searchDelay;
+
+  /// The picker keeps a local place history: Saved and Recent lists, a Save button, each picked place recorded on the device. Null =
+  /// [TMapConfig.rememberPlaces]. Off, the picker is just the search and a full-width map.
+  final bool? rememberPlaces;
 
   // Two-Points (From & To) Support
   final bool isTwoPoints;
@@ -82,6 +101,10 @@ class TMapPinning extends StatefulWidget {
     this.onHide,
     this.googleMapApiKey,
     this.onLoad,
+    this.onResolve,
+    this.builder,
+    this.searchDelay = 2500,
+    this.rememberPlaces,
     // Two points mode parameters
     this.isTwoPoints = false,
     this.fromLabel,
@@ -176,6 +199,9 @@ class _TMapPinningState extends State<TMapPinning> {
       toAddress: _toAddress,
       route: _route,
       onLoad: widget.onLoad,
+      onResolve: widget.onResolve,
+      searchDelay: widget.searchDelay,
+      rememberPlaces: widget.rememberPlaces ?? TMapConfig.rememberPlaces,
       active: widget.isTwoPoints ? focus : TMapPointType.from,
     );
 
@@ -228,6 +254,8 @@ class _TMapPinningState extends State<TMapPinning> {
   Widget build(BuildContext context) => widget.isTwoPoints ? _buildTwoPoints(context) : _buildSingle(context);
 
   Widget _buildSingle(BuildContext context) {
+    final builder = widget.builder;
+    if (builder != null) return builder(context, () => _open(TMapPointType.from));
     return TTextField<String?>(
       label: widget.label,
       tag: widget.tag,

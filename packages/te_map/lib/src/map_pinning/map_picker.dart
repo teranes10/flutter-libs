@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:te_widgets/te_widgets.dart';
 
+import '../google_map_view.dart';
 import '../map.dart';
+import '../map_config.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../place_autocomplete.dart';
 import 'map_picker_controller.dart';
 import 'previous_selections_list.dart';
@@ -48,6 +51,8 @@ Future<TMapPickerResult?> showTMapPicker(
     (modal) => _PickerBody(controller: controller, config: config, onDone: modal.close, onCancel: modal.close),
     title: config.title.isEmpty ? 'Choose location' : config.title,
     width: 960,
+    // the Google map is a platform view: on the web it must get the pointer events itself (see TModalService.show)
+    hostsPlatformView: TMapConfig.usesGoogleMap,
   );
 }
 
@@ -59,80 +64,121 @@ class _PickerBody extends StatelessWidget {
 
   const _PickerBody({required this.controller, required this.config, required this.onDone, required this.onCancel});
 
+  bool get _remember => controller.rememberPlaces;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final map = _MapPane(controller: controller, config: config);
     final info = _InfoCard(controller: controller, config: config);
     final search = _SearchFields(controller: controller, config: config);
-    final results = _ResultsArea(controller: controller);
 
     final inModal = context.isDesktop;
 
     // Page mode and narrow modals scroll, so every block gets a fixed height.
-    Widget stacked() => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        search,
-        const SizedBox(height: 12),
-        SizedBox(height: 240, child: map),
-        const SizedBox(height: 12),
-        SizedBox(height: 300, child: results),
-        const SizedBox(height: 8),
-        info,
-        const SizedBox(height: 12),
-        _Footer(controller: controller, onDone: onDone, expandConfirm: true),
-      ],
+    Widget stacked() => ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          search,
+          const SizedBox(height: 12),
+          SizedBox(height: 240, child: map),
+          const SizedBox(height: 12),
+          // saved / recent (kept mounted so Save can reach the saved list), replaced by the suggestions while typing
+          if (_remember || controller.suggesting)
+            SizedBox(
+              height: 300,
+              child: Stack(
+                children: [
+                  if (_remember)
+                    Positioned.fill(
+                      child: Offstage(
+                        offstage: controller.suggesting,
+                        child: _Browse(controller: controller),
+                      ),
+                    ),
+                  if (controller.suggesting) Positioned.fill(child: _Suggestions(controller: controller)),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          info,
+          const SizedBox(height: 12),
+          _Footer(controller: controller, onDone: onDone, expandConfirm: true),
+        ],
+      ),
     );
 
     if (!inModal) return stacked();
 
     // TPageWrapper (used for both modal and page) already pads the content.
-    return LayoutBuilder(builder: (context, box) => box.maxWidth < 720 ? stacked() : wide(colors));
+    return LayoutBuilder(builder: (context, box) => box.maxWidth < 720 ? stacked() : wide(context, search, map, info));
   }
 
-  Widget wide(ColorScheme colors) {
-    final map = _MapPane(controller: controller, config: config);
-    final info = _InfoCard(controller: controller, config: config);
-    final search = _SearchFields(controller: controller, config: config);
-    final results = _ResultsArea(controller: controller);
-
+  /// The search across the top; below it the saved / recent lists (when kept) beside the map and the chosen address. The suggestions drop
+  /// down over them while typing.
+  Widget wide(BuildContext context, Widget search, Widget map, Widget info) {
+    final colors = context.colors;
     return SizedBox(
-      height: controller.isTwoPoints ? 600 : 540,
+      height: controller.isTwoPoints ? 640 : 580,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          search,
+          const SizedBox(height: 12),
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Stack(
               children: [
-                SizedBox(
-                  width: 300,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        search,
-                        const SizedBox(height: 12),
-                        Expanded(child: results),
+                Positioned.fill(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_remember) ...[
+                        SizedBox(
+                          width: 280,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: _Browse(controller: controller),
+                          ),
+                        ),
+                        VerticalDivider(width: 1, color: colors.outlineVariant),
+                        const SizedBox(width: 16),
                       ],
-                    ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: map),
+                            const SizedBox(height: 12),
+                            info,
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                VerticalDivider(width: 1, color: colors.outlineVariant),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: map),
-                        const SizedBox(height: 12),
-                        info,
-                      ],
-                    ),
-                  ),
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => !controller.suggesting
+                      ? const SizedBox.shrink()
+                      : Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: _overMap(
+                            Container(
+                              height: 320,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: colors.outlineVariant),
+                                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
+                              ),
+                              child: _Suggestions(controller: controller),
+                            ),
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -144,6 +190,9 @@ class _PickerBody extends StatelessWidget {
     );
   }
 }
+
+/// Flutter content drawn over the Google map: on the web the map is a platform view and would take its clicks, so they are intercepted.
+Widget _overMap(Widget child) => TMapConfig.usesGoogleMap ? PointerInterceptor(child: child) : child;
 
 // ---------------------------------------------------------------------------
 // Search fields
@@ -201,19 +250,19 @@ class _SearchFields extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Results: saved / recent, temporarily replaced by suggestions while typing
+// Saved / recent places (only with TMapPickerController.rememberPlaces)
 // ---------------------------------------------------------------------------
 
-class _ResultsArea extends StatefulWidget {
+class _Browse extends StatefulWidget {
   final TMapPickerController controller;
 
-  const _ResultsArea({required this.controller});
+  const _Browse({required this.controller});
 
   @override
-  State<_ResultsArea> createState() => _ResultsAreaState();
+  State<_Browse> createState() => _BrowseState();
 }
 
-class _ResultsAreaState extends State<_ResultsArea> {
+class _BrowseState extends State<_Browse> {
   int _tab = 0;
   // Saved/recent lists report address and coordinates in two calls; pair them up.
   String? _pendingAddress;
@@ -228,68 +277,35 @@ class _ResultsAreaState extends State<_ResultsArea> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    return ListenableBuilder(
-      listenable: c,
-      builder: (context, _) {
-        // Saved/recent stay mounted (offstage) so the save button can still reach the saved list.
-        final browse = Offstage(
-          offstage: c.suggesting,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TTabs<int>(
+          fill: true,
+          inline: true,
+          borderColor: colors.outlineVariant,
+          selectedValue: _tab,
+          onTabChanged: (v) => setState(() => _tab = v),
+          tabs: const [
+            TTab(value: 0, text: 'Saved'),
+            TTab(value: 1, text: 'Recent'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: IndexedStack(
+            index: _tab,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TButton(
-                  text: 'Use current location',
-                  icon: HugeIcons.strokeRoundedNavigation03,
-                  type: TButtonType.softText,
-                  size: TSize.sm,
-                  loading: c.locating,
-                  onTap: c.useCurrentLocation,
-                ),
+              SingleChildScrollView(
+                child: TSavedLocationsList(key: c.savedKey, onAddressSelected: (a) => _pendingAddress = a, onLocationSelected: _picked),
               ),
-              const SizedBox(height: 8),
-              TTabs<int>(
-                fill: true,
-                inline: true,
-                borderColor: colors.outlineVariant,
-                selectedValue: _tab,
-                onTabChanged: (v) => setState(() => _tab = v),
-                tabs: const [
-                  TTab(value: 0, text: 'Saved'),
-                  TTab(value: 1, text: 'Recent'),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: IndexedStack(
-                  index: _tab,
-                  children: [
-                    SingleChildScrollView(
-                      child: TSavedLocationsList(
-                        key: c.savedKey,
-                        onAddressSelected: (a) => _pendingAddress = a,
-                        onLocationSelected: _picked,
-                      ),
-                    ),
-                    SingleChildScrollView(
-                      child: TPreviousSelectionsList(onAddressSelected: (a) => _pendingAddress = a, onLocationSelected: _picked),
-                    ),
-                  ],
-                ),
+              SingleChildScrollView(
+                child: TPreviousSelectionsList(onAddressSelected: (a) => _pendingAddress = a, onLocationSelected: _picked),
               ),
             ],
           ),
-        );
-
-        return Stack(
-          children: [
-            Positioned.fill(child: browse),
-            if (c.suggesting) Positioned.fill(child: _Suggestions(controller: c)),
-          ],
-        );
-      },
+        ),
+      ],
     );
   }
 }
@@ -409,24 +425,36 @@ class _MapPane extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final route = controller.route;
-        final hint = controller.isTwoPoints ? 'Tap the map to set ${config.labelOf(controller.active)}' : 'Tap the map to adjust the pin';
+        final hint = controller.isTwoPoints
+            ? 'Tap the map to set ${config.labelOf(controller.active)}'
+            : (TMapConfig.usesGoogleMap ? 'Tap the map or drag the pin' : 'Tap the map to adjust the pin');
         final two = controller.isTwoPoints && controller.from != null && controller.to != null;
 
         return Stack(
           children: [
             Positioned.fill(
               child: LayoutBuilder(
-                builder: (context, box) => TMap(
-                  initialCoordinates: controller.mapCenter,
-                  bounds: controller.bounds,
-                  boundsPadding: const EdgeInsets.all(52),
-                  zoom: two ? 13 : 15,
-                  height: box.maxHeight,
-                  googleMapApiKey: config.googleMapApiKey,
-                  onCoordinatesChanged: (p) => controller.setPoint(p, fromMap: true),
-                  pins: controller.pins(context, fromLabel: config.fromLabel, toLabel: config.toLabel),
-                  polylines: controller.polylines(context),
-                ),
+                builder: (context, box) => TMapConfig.usesGoogleMap
+                    ? TGoogleMapView(
+                        center: controller.mapCenter,
+                        bounds: controller.bounds,
+                        zoom: two ? 13 : 15,
+                        height: box.maxHeight,
+                        onCoordinatesChanged: (p) => controller.setPoint(p, fromMap: true),
+                        pins: controller.pins(context, fromLabel: config.fromLabel, toLabel: config.toLabel),
+                        polylines: controller.polylines(context),
+                      )
+                    : TMap(
+                        initialCoordinates: controller.mapCenter,
+                        bounds: controller.bounds,
+                        boundsPadding: const EdgeInsets.all(52),
+                        zoom: two ? 13 : 15,
+                        height: box.maxHeight,
+                        googleMapApiKey: config.googleMapApiKey,
+                        onCoordinatesChanged: (p) => controller.setPoint(p, fromMap: true),
+                        pins: controller.pins(context, fromLabel: config.fromLabel, toLabel: config.toLabel),
+                        polylines: controller.polylines(context),
+                      ),
               ),
             ),
             Positioned(
@@ -449,6 +477,23 @@ class _MapPane extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+            ),
+            // the current location, floating at the bottom centre (above the map's own attribution line)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 28,
+              child: Center(
+                child: _overMap(
+                  TButton(
+                    text: 'Use current location',
+                    icon: HugeIcons.strokeRoundedNavigation03,
+                    size: TSize.sm,
+                    loading: controller.locating,
+                    onTap: controller.useCurrentLocation,
                   ),
                 ),
               ),
@@ -524,7 +569,7 @@ class _InfoCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (coords != null) ...[
+              if (coords != null && controller.rememberPlaces) ...[
                 const SizedBox(width: 8),
                 TButton(
                   text: 'Save',

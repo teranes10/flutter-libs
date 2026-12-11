@@ -5,6 +5,7 @@ export 'package:flutter_map/flutter_map.dart';
 export 'package:geolocator/geolocator.dart';
 
 export 'src/map.dart';
+export 'src/google_map_view.dart';
 export 'src/map_config.dart';
 export 'src/map_pinning/map_pinning.dart';
 export 'src/place_autocomplete.dart';
