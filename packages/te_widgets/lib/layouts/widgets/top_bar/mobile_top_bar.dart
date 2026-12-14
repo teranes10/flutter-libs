@@ -8,12 +8,18 @@ class LayoutMobileTopBar extends StatelessWidget {
     required this.showHamburgerMenu,
     required this.isSidebarOpen,
     required this.onToggleSidebar,
+    this.actions,
+    this.showFullscreenToggle = false,
   });
 
   final List<TSidebarItem> resolvedItems;
   final bool showHamburgerMenu;
   final bool isSidebarOpen;
   final VoidCallback onToggleSidebar;
+
+  /// Shown at the right, before the menu button.
+  final List<Widget>? actions;
+  final bool showFullscreenToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +44,15 @@ class LayoutMobileTopBar extends StatelessWidget {
               ],
             ),
           ),
+          if ((actions?.isNotEmpty ?? false) || (showFullscreenToggle && TFullscreen.isSupported))
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                ...?actions,
+                if (showFullscreenToggle && TFullscreen.isSupported) const LayoutFullscreenToggleButton(),
+              ],
+            ),
           if (showHamburgerMenu) ...[
             const SizedBox(width: 8),
             AnimatedSwitcher(

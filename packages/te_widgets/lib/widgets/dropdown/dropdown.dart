@@ -24,6 +24,9 @@ class TDropdown extends StatelessWidget {
   final bool enabled;
   final Widget Function(BuildContext context, VoidCallback close)? builder;
 
+  /// Keep the dropdown open on a press outside it (tap mode). By default (false) any outside press closes it.
+  final bool persistent;
+
   const TDropdown({
     super.key,
     this.theme,
@@ -32,6 +35,7 @@ class TDropdown extends StatelessWidget {
     this.triggerMode = TDropdownTriggerMode.hover,
     this.enabled = true,
     this.builder,
+    this.persistent = false,
   });
 
   @override
@@ -47,6 +51,7 @@ class TDropdown extends StatelessWidget {
       theme: effectiveTheme,
       triggerMode: effectiveMode,
       builder: builder,
+      persistent: persistent,
       child: child,
     );
   }

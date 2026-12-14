@@ -251,6 +251,57 @@ class TImage extends StatefulWidget with TPopupMixin {
   /// Creates a profile image with default styling.
   ///
   /// Uses a circular shape with a profile placeholder.
+  /// Opens [url] (or [bytes]) in the full-screen viewer: dimmed backdrop, zoomable image, closes on a tap outside the image, the button or
+  /// Esc. Use it to preview a larger image than the one shown, e.g. the full-size original behind a thumbnail tile whose tap does something
+  /// else.
+  static Future<void> showFullScreen(BuildContext context, {String? url, Uint8List? bytes}) {
+    assert(url != null || bytes != null, 'Give url or bytes');
+    return _showFullScreen(context, bytes != null ? MemoryImage(bytes) : CachedNetworkImageProvider(url!));
+  }
+
+  static Future<void> _showFullScreen(BuildContext context, ImageProvider image) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close preview',
+      barrierColor: Colors.black.withAlpha(235),
+      transitionDuration: const Duration(milliseconds: 220),
+      transitionBuilder: (context, animation, _, child) =>
+          FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
+      pageBuilder: (dialogContext, _, __) => CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(dialogContext).pop()},
+        child: Focus(
+          autofocus: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              children: [
+                Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(dialogContext).pop())),
+                Positioned.fill(
+                    child: SafeArea(child: Padding(padding: const EdgeInsets.all(24), child: _ZoomableImage(imageProvider: image)))),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: IconButton(
+                        tooltip: 'Close',
+                        icon: const Icon(Icons.close, color: Colors.white),
+                        style: IconButton.styleFrom(backgroundColor: Colors.white.withAlpha(30)),
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   static TImage profile({
     String? url,
     String? name,
@@ -961,48 +1012,8 @@ class _TImageState extends State<TImage> with TPopupStateMixin<TImage> {
 
   /// Full-screen viewer: dimmed backdrop, zoomable image, closes on a tap outside the image, the button or Esc.
   void _openFullScreen(BuildContext context) {
-    final provider = _resolveImageProvider();
     widget.onShow?.call();
-    showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Close preview',
-      barrierColor: Colors.black.withAlpha(235),
-      transitionDuration: const Duration(milliseconds: 220),
-      transitionBuilder: (context, animation, _, child) =>
-          FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
-      pageBuilder: (dialogContext, _, __) => CallbackShortcuts(
-        bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(dialogContext).pop()},
-        child: Focus(
-          autofocus: true,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Stack(
-              children: [
-                Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(dialogContext).pop())),
-                Positioned.fill(
-                    child: SafeArea(child: Padding(padding: const EdgeInsets.all(24), child: _ZoomableImage(imageProvider: provider)))),
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: IconButton(
-                        tooltip: 'Close',
-                        icon: const Icon(Icons.close, color: Colors.white),
-                        style: IconButton.styleFrom(backgroundColor: Colors.white.withAlpha(30)),
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ).whenComplete(() => widget.onHide?.call());
+    TImage._showFullScreen(context, _resolveImageProvider()).whenComplete(() => widget.onHide?.call());
   }
 
   ImageProvider _resolveImageProvider() {

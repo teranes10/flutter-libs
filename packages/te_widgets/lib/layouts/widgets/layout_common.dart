@@ -21,6 +21,8 @@ ResolvedLayoutItems resolveLayoutItems(
   List<TSidebarItem> resolvedItems, {
   required bool isMobile,
   required bool showHamburgerMenu,
+  List<TSidebarItem> extraBottomBarItems = const [],
+  int reservedBottomBarSlots = 0,
 }) {
   TSidebarItem? homeItem;
   final bottomBarCandidates = <TSidebarItem>[];
@@ -30,19 +32,20 @@ ResolvedLayoutItems resolveLayoutItems(
     if (item.bottomBarPosition != null && !item.isHiddenIn(context)) bottomBarCandidates.add(item);
   }
 
-  final bottomBarItems = <TSidebarItem>[];
+  // Extra shortcuts lead the bar and use up slots the menu items would otherwise take.
+  final bottomBarItems = <TSidebarItem>[...extraBottomBarItems.where((item) => !item.isHiddenIn(context))];
   if (homeItem != null && !homeItem.isHiddenIn(context) && (homeItem.children?.isEmpty ?? true)) bottomBarItems.add(homeItem);
 
   if (bottomBarCandidates.isEmpty && resolvedItems.isNotEmpty) {
-    final slotCount = showHamburgerMenu ? 5 : 4;
+    final slotCount = (showHamburgerMenu ? 5 : 4) - reservedBottomBarSlots;
     bottomBarItems.addAll(
       resolvedItems
           .where((item) => item != homeItem && !item.isHiddenIn(context) && (item.children?.isEmpty ?? true))
-          .take(slotCount - bottomBarItems.length),
+          .take((slotCount - bottomBarItems.length).clamp(0, slotCount)),
     );
   } else {
     bottomBarCandidates.sort((a, b) => a.bottomBarPosition!.compareTo(b.bottomBarPosition!));
-    bottomBarItems.addAll(bottomBarCandidates.take(4 - bottomBarItems.length));
+    bottomBarItems.addAll(bottomBarCandidates.take((4 - reservedBottomBarSlots - bottomBarItems.length).clamp(0, 4)));
   }
 
   final sidebarItems = isMobile ? resolvedItems.where((item) => !bottomBarItems.contains(item)).toList() : resolvedItems;

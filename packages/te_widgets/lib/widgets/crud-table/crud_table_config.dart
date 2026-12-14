@@ -97,13 +97,14 @@ class TCrudConfig<T, K> {
   /// Whether to show the actions column.
   final bool showActions;
 
-  /// Default number of items per page.
+  /// Default number of items per page. 0 falls back to [TTableTheme.itemsPerPage], else auto-fits the height.
+  /// A size the user picks is remembered per table (see [persistSettings]) and wins over this.
   final int itemsPerPage;
 
-  /// Options for items per page dropdown.
-  final List<int> itemsPerPageOptions;
+  /// Options for items per page dropdown. Null falls back to [TTableTheme.itemsPerPageOptions], else [5, 10, 15, 25, 50].
+  final List<int>? itemsPerPageOptions;
 
-  /// Custom actions available for active items.
+  /// Custom actions available for active items, shown after View / Edit and before Archive / Delete.
   final List<TCrudCustomAction<T>> activeActions;
 
   /// The page's own buttons for an active row, built per row (so they can follow live data), shown in the table's Actions column after the
@@ -256,7 +257,7 @@ class TCrudConfig<T, K> {
     this.searchPlaceholder,
     this.showActions = true,
     this.itemsPerPage = 0,
-    this.itemsPerPageOptions = const [5, 10, 15, 25, 50],
+    this.itemsPerPageOptions,
     this.activeActions = const [],
     this.rowActions,
     this.archiveActions = const [],

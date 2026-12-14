@@ -111,8 +111,24 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
               tabsBar,
             ],
           );
+    // Saved filters as chips. On desktop they fill the space between the tabs and the search, from the search
+    // leftwards; when they don't all fit there they get a line of their own below, filled from the left.
+    final savedChips = shouldShowFilterButton ? _savedFilterChips(ctx) : const <Widget>[];
+    final chipsInline = ctx.isDesktop && savedChips.isNotEmpty;
+    final chipsBelow = savedChips.isNotEmpty && (!ctx.isDesktop || _savedFiltersOnOwnLine);
     final rightItems = [
       if (tabsWidget != null && !tabsLeft) tabsWidget,
+      if (chipsInline)
+        TAlignedRowFill(
+          child: _ChipStrip(
+            spacing: 6,
+            onFitChanged: (fits) {
+              // ignore: invalid_use_of_protected_member
+              if (mounted && _savedFiltersOnOwnLine == fits) setState(() => _savedFiltersOnOwnLine = !fits);
+            },
+            children: savedChips,
+          ),
+        ),
       // On narrow screens search and the more-options button share one line as a single item.
       if (ctx.isDesktop) ...[
         _buildSearchBar(ctx).size(w: 300),
@@ -134,15 +150,23 @@ extension _TCrudTopBarExt<T, K, F extends TFormBase> on _TCrudTableState<T, K, F
       if (ctx.isDesktop) _buildMoreOptionsButton(ctx),
     ];
 
-    Widget searchRow(List<Widget> left) => TAlignedRow(
-          moveAllToSecondRow: true,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          rowSpacing: 8,
-          wrapperExpanded: true,
-          wrapperModeThreshold: 2,
-          left: left,
-          right: rightItems,
-        );
+    Widget searchRow(List<Widget> left) {
+      final row = TAlignedRow(
+        moveAllToSecondRow: true,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        rowSpacing: 8,
+        wrapperExpanded: true,
+        wrapperModeThreshold: 2,
+        left: left,
+        right: rightItems,
+      );
+      if (!chipsBelow) return row;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [row, Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.end, children: savedChips)],
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),

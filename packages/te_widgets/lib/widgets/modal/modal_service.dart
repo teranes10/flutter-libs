@@ -18,6 +18,7 @@ class TModalService {
   ///   the whole screen with a semantics node that takes every pointer event when semantics are on, so the platform view would never get a
   ///   click, drag or wheel. This opens the same-looking dialog without it.
   /// - [overPlatformView]: The modal opens OVER a platform view (a web map) the glass blur cannot reach: see [TModal.overPlatformView].
+  /// - [draggable]: The modal can be moved by dragging its header: see [TModal.draggable].
   static Future<T?> show<T>(
     BuildContext context,
     TModalWidgetBuilder<T> builder, {
@@ -33,6 +34,7 @@ class TModalService {
     Widget Function(BuildContext context, Widget child)? layoutBuilder,
     bool hostsPlatformView = false,
     bool overPlatformView = false,
+    bool draggable = true,
   }) {
     // Glass + light: a faint cool tint; the default black54 greys the page, a white veil makes the modal vanish.
     final barrierColor = TGlassStyle.resolve(context) != null && !context.colors.isDarkMode ? context.colors.primary.withAlpha(38) : null;
@@ -50,6 +52,7 @@ class TModalService {
         actions: actions,
         layoutBuilder: layoutBuilder,
         overPlatformView: overPlatformView,
+        draggable: draggable,
         onClose: () {
           Navigator.of(dialogContext).pop();
         },
@@ -101,6 +104,7 @@ class TModalService {
     Widget Function(BuildContext context, Widget child)? layoutBuilder,
     bool hostsPlatformView = false,
     bool overPlatformView = false,
+    bool draggable = true,
   }) {
     final layout = layoutBuilder ??
         (ctx, child) => defaultAdaptiveLayoutBuilder(
@@ -139,6 +143,7 @@ class TModalService {
       layoutBuilder: layout,
       hostsPlatformView: hostsPlatformView,
       overPlatformView: overPlatformView,
+      draggable: draggable,
     );
   }
 

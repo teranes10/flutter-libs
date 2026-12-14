@@ -114,18 +114,23 @@ Widget Function(BuildContext ctx, T data) _textFieldEditor<T>({
   required String? placeholder,
   required String? Function(T) get,
   required void Function(T, String?) set,
+  required Duration commitDelay,
 }) =>
     (ctx, data) {
-      return TTextField<String>(
-        theme: ctx.theme.textFieldTheme.copyWith(
-          decorationType: decorationType,
-          size: size,
-          labelPosition: TLabelPosition.aboveField,
+      return _DebouncedCellEditor<String?>(
+        delay: commitDelay,
+        commit: (v) => set(data, v),
+        builder: (onChanged) => TTextField<String>(
+          theme: ctx.theme.textFieldTheme.copyWith(
+            decorationType: decorationType,
+            size: size,
+            labelPosition: TLabelPosition.aboveField,
+          ),
+          placeholder: placeholder,
+          autoFocus: true,
+          value: get(data),
+          onValueChanged: onChanged,
         ),
-        placeholder: placeholder,
-        autoFocus: true,
-        value: get(data),
-        onValueChanged: (v) => set(data, v),
       );
     };
 
@@ -135,18 +140,75 @@ Widget Function(BuildContext ctx, T data) _numberFieldEditor<T>({
   required String? placeholder,
   required num? Function(T) get,
   required void Function(T, num?) set,
+  required Duration commitDelay,
 }) =>
     (ctx, data) {
-      return TNumberField<num>(
-        theme: ctx.theme.numberFieldTheme.copyWith(
-          decorationType: decorationType,
-          size: size,
-          labelPosition: TLabelPosition.aboveField,
-          splitStepper: true,
+      return _DebouncedCellEditor<num?>(
+        delay: commitDelay,
+        commit: (v) => set(data, v),
+        builder: (onChanged) => TNumberField<num>(
+          theme: ctx.theme.numberFieldTheme.copyWith(
+            decorationType: decorationType,
+            size: size,
+            labelPosition: TLabelPosition.aboveField,
+            splitStepper: true,
+          ),
+          placeholder: placeholder,
+          autoFocus: true,
+          value: get(data),
+          onValueChanged: onChanged,
         ),
-        placeholder: placeholder,
-        autoFocus: true,
-        value: get(data),
-        onValueChanged: (v) => set(data, v),
       );
     };
+
+/// Holds an editor's changes back until typing pauses for [delay], then hands the latest value to [commit].
+///
+/// Committing every keystroke makes the owner rebuild the table each time (a model's notifyListeners), which replays
+/// the row's edit/view transition on every character. A change still pending when the editor closes (the user tabs
+/// or clicks away) is committed after the current frame, so nothing is lost and the owner never rebuilds mid-frame.
+class _DebouncedCellEditor<V> extends StatefulWidget {
+  final Duration delay;
+  final void Function(V value) commit;
+  final Widget Function(ValueChanged<V> onChanged) builder;
+
+  const _DebouncedCellEditor({super.key, required this.delay, required this.commit, required this.builder});
+
+  @override
+  State<_DebouncedCellEditor<V>> createState() => _DebouncedCellEditorState<V>();
+}
+
+class _DebouncedCellEditorState<V> extends State<_DebouncedCellEditor<V>> {
+  Timer? _timer;
+  bool _pending = false;
+  late V _latest;
+
+  void _onChanged(V value) {
+    _latest = value;
+    _pending = true;
+    _timer?.cancel();
+    if (widget.delay == Duration.zero) return _flush();
+    _timer = Timer(widget.delay, _flush);
+  }
+
+  void _flush() {
+    _timer?.cancel();
+    if (!_pending) return;
+    _pending = false;
+    widget.commit(_latest);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    if (_pending) {
+      final commit = widget.commit;
+      final value = _latest;
+      _pending = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => commit(value));
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_onChanged);
+}

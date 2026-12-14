@@ -220,6 +220,7 @@ export 'widgets/menu/menu_root_trigger.dart';
 export 'widgets/menu/menu_theme.dart';
 export 'widgets/menu/menu_tooltip.dart';
 
+export 'widgets/drag-move/drag_move.dart';
 export 'widgets/modal/modal_config.dart';
 export 'widgets/modal/modal_service.dart';
 export 'widgets/modal/modal.dart';

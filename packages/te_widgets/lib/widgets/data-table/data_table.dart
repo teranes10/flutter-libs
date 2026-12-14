@@ -120,8 +120,11 @@ class TDataTable<T, K> extends StatefulWidget with TListMixin<T, K> {
 
   /// Available options for items per page selection.
   ///
-  /// Defaults to [5, 10, 15, 25, 50].
-  final List<int> itemsPerPageOptions;
+  /// Defaults to [TTableTheme.itemsPerPageOptions], else [5, 10, 15, 25, 50].
+  final List<int>? itemsPerPageOptions;
+
+  /// Called when the user picks a page size from the items-per-page dropdown (not on auto-fit changes).
+  final ValueChanged<int>? onItemsPerPageChanged;
 
   // Theme overrides
 
@@ -210,7 +213,8 @@ class TDataTable<T, K> extends StatefulWidget with TListMixin<T, K> {
     this.cellErrorBuilder,
     //DataTable
     this.paginationTotalVisible = 5,
-    this.itemsPerPageOptions = const [5, 10, 15, 25, 50],
+    this.itemsPerPageOptions,
+    this.onItemsPerPageChanged,
     this.beforeItemsBuilder,
     // Theme overrides
     this.grid,
@@ -415,9 +419,11 @@ class _TDataTableState<T, K> extends State<TDataTable<T, K>> with TListStateMixi
         ),
         filterable: false,
         value: listController.computedItemsPerPage,
-        items: listController.computeItemsPerPageOptions(widget.itemsPerPageOptions),
+        items: listController
+            .computeItemsPerPageOptions(widget.itemsPerPageOptions ?? wTheme.itemsPerPageOptions ?? const [5, 10, 15, 25, 50]),
         onValueChanged: (value) {
           listController.handleItemsPerPageChange(value!);
+          widget.onItemsPerPageChanged?.call(value);
         },
       ),
     );

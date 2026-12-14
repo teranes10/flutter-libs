@@ -16,6 +16,7 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
         List<String>? headerOrder,
         Map<String, bool>? headerVisibility,
         Map<String, double>? rowHeights,
+        int? itemsPerPage,
       })> _persistedRouteSettings = {};
 
   String? _findRouteName(BuildContext context) {
@@ -69,6 +70,10 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
       if (cached.createDialogWidth != null) _createDialogWidth = cached.createDialogWidth;
       if (cached.createSideOverlayWidth != null) _createSideOverlayWidth = cached.createSideOverlayWidth;
       if (cached.rowHeights != null) _rowHeights = Map<String, double>.of(cached.rowHeights!);
+      if (cached.itemsPerPage != null) {
+        _userItemsPerPage = cached.itemsPerPage;
+        _applyItemsPerPageToBoth(cached.itemsPerPage!);
+      }
       if (cached.headerOrder != null && cached.headerVisibility != null) {
         _reconcileHeaders(cached.headerOrder!, cached.headerVisibility!);
       }
@@ -129,6 +134,7 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
       final savedHeaderOrderJson = prefs.getString('${prefix}_headerOrder');
       final savedHeaderVisibilityJson = prefs.getString('${prefix}_headerVisibility');
       final savedRowHeightsJson = prefs.getString('${prefix}_rowHeights');
+      final savedItemsPerPage = prefs.getInt('${prefix}_itemsPerPage');
 
       bool changed = false;
       if (savedDense != null && savedDense != _dense) {
@@ -194,10 +200,23 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
         } catch (_) {}
       }
 
+      if (savedItemsPerPage != null && savedItemsPerPage > 0 && savedItemsPerPage != _userItemsPerPage) {
+        _userItemsPerPage = savedItemsPerPage;
+        _applyItemsPerPageToBoth(savedItemsPerPage);
+        changed = true;
+      }
+
       final restoredActive = _decodeFilters(prefs.getString('${prefix}_filters_active'));
       final restoredArchive = _decodeFilters(prefs.getString('${prefix}_filters_archive'));
       if (restoredActive != null && restoredActive.isNotEmpty) _listController.handleAdvancedSearchChange(restoredActive);
       if (restoredArchive != null && restoredArchive.isNotEmpty) _archiveListController.handleAdvancedSearchChange(restoredArchive);
+      for (final (tab, name) in [(0, 'active'), (1, 'archive')]) {
+        final disabled = _decodeFilters(prefs.getString('${prefix}_filters_${name}_disabled'));
+        if (disabled != null && disabled.isNotEmpty) {
+          _disabledFilters[tab] = disabled;
+          changed = true;
+        }
+      }
 
       if (changed) {
         _persistedRouteSettings[routeKey] = (
@@ -213,6 +232,7 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
           headerOrder: _headerOrder,
           headerVisibility: _headerVisibility,
           rowHeights: _rowHeights,
+          itemsPerPage: _userItemsPerPage,
         );
         // ignore: invalid_use_of_protected_member
         setState(() {});
@@ -237,6 +257,7 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
       headerOrder: _headerOrder,
       headerVisibility: _headerVisibility,
       rowHeights: _rowHeights,
+      itemsPerPage: _userItemsPerPage,
     );
 
     final pageStorage = PageStorage.maybeOf(context);
@@ -297,6 +318,7 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
       prefs.setString('${prefix}_headerOrder', jsonEncode(_headerOrder));
       prefs.setString('${prefix}_headerVisibility', jsonEncode(_headerVisibility));
       prefs.setString('${prefix}_rowHeights', jsonEncode(_rowHeights));
+      if (_userItemsPerPage != null) prefs.setInt('${prefix}_itemsPerPage', _userItemsPerPage!);
     });
   }
 
@@ -316,7 +338,12 @@ extension _TCrudTableSettingsExt<T, K, F extends TFormBase> on _TCrudTableState<
     final active = _listController.value.advancedSearch ?? const {};
     final archive = _archiveListController.value.advancedSearch ?? const {};
     SharedPreferences.getInstance().then((prefs) {
-      for (final e in {'active': active, 'archive': archive}.entries) {
+      for (final e in {
+        'active': active,
+        'archive': archive,
+        'active_disabled': _disabledFilters[0] ?? const {},
+        'archive_disabled': _disabledFilters[1] ?? const {},
+      }.entries) {
         final key = '${prefix}_filters_${e.key}';
         if (e.value.isEmpty) {
           prefs.remove(key);

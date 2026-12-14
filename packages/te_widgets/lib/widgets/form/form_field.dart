@@ -63,8 +63,13 @@ class TFormField<T> {
   TGridSize _size = const TGridSize();
   VoidCallback? _callback;
 
+  /// The field's label where it is shown away from its input, e.g. a column title when a list of forms renders as a
+  /// table ([TFormBaseTableHeaders.toTableHeaders]). Null = read from the built input widget, which fails when the
+  /// input is wrapped (a Consumer, a ValueListenableBuilder): pass it for custom builders.
+  final String? label;
+
   /// Creates a form field.
-  TFormField({required this.builder, this.prop, this.isSubForm = false}) {
+  TFormField({required this.builder, this.prop, this.isSubForm = false, this.label}) {
     _field = builder.call(_onValueChanged);
   }
 
@@ -462,9 +467,11 @@ class TFormField<T> {
     int? searchDelay,
     TControllerReadyListener<T, K>? onControllerReady,
     TRefControllerReadyListener<T, K>? onRefControllerReady,
+    TListTheme? listTheme,
   }) {
     return TFormField<V?>(
       prop: prop,
+      label: label,
       builder: (onValueChanged) {
         Widget buildSelect([WidgetRef? ref]) {
           final effectiveOnLoad = (onRefLoad != null && ref != null) ? (TLoadOptions<T> options) => onRefLoad(ref, options) : onLoad;
@@ -474,6 +481,7 @@ class TFormField<T> {
               : onControllerReady;
 
           return TSelect<T, V, K>(
+            listTheme: listTheme,
             label: label,
             tag: tag,
             placeholder: placeholder,
@@ -547,9 +555,11 @@ class TFormField<T> {
     int? searchDelay,
     TControllerReadyListener<T, K>? onControllerReady,
     TRefControllerReadyListener<T, K>? onRefControllerReady,
+    TListTheme? listTheme,
   }) {
     return TFormField<List<V>>(
       prop: prop,
+      label: label,
       builder: (onValueChanged) {
         Widget buildMultiSelect([WidgetRef? ref]) {
           final effectiveOnLoad = (onRefLoad != null && ref != null) ? (TLoadOptions<T> options) => onRefLoad(ref, options) : onLoad;
@@ -559,6 +569,7 @@ class TFormField<T> {
               : onControllerReady;
 
           return TMultiSelect<T, V, K>(
+            listTheme: listTheme,
             label: label,
             tag: tag,
             placeholder: placeholder,

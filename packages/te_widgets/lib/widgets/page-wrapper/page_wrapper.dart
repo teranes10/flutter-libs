@@ -294,19 +294,22 @@ class _TPageWrapperState extends State<TPageWrapper> {
           )
         : titleSubtitleRow;
 
-    return Padding(
-      padding: effectivePadding,
-      child: descriptionAndInfoBlock == null
-          ? titleRow
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                titleRow,
-                SizedBox(height: descGap),
-                descriptionAndInfoBlock,
-              ],
-            ),
+    // Moves the modal it is shown in when dragged (no-op as a page).
+    return TDragMoveHandle(
+      child: Padding(
+        padding: effectivePadding,
+        child: descriptionAndInfoBlock == null
+            ? titleRow
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  titleRow,
+                  SizedBox(height: descGap),
+                  descriptionAndInfoBlock,
+                ],
+              ),
+      ),
     );
   }
 

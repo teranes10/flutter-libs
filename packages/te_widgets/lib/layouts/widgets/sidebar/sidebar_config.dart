@@ -135,7 +135,8 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
   @override
   bool get isHidden {
     if (hidden) return true;
-    if (route == null && !hasVisibleChildren) return true;
+    // A leaf with neither a route nor an onTap does nothing, so it is not shown; an onTap-only leaf is a valid action.
+    if (route == null && onTap == null && !hasVisibleChildren) return true;
     return false;
   }
 
@@ -149,7 +150,9 @@ class TSidebarItem extends TMenuItemData<TSidebarItem> {
   TAuthTarget get authTarget => TAuthTarget.sidebarItem;
 
   @override
-  bool get hidesWhenEmpty => route == null;
+
+  /// A route-less group disappears when no child is left; an onTap-only leaf is an action, not a group.
+  bool get hidesWhenEmpty => route == null && onTap == null;
 
   @override
   void tap(BuildContext context) {

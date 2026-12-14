@@ -123,31 +123,20 @@ class TAlert extends StatelessWidget {
 
     final glass = TGlassStyle.resolve(context) != null;
 
-    return AlertDialog(
-      // The hosting TModal already paints the glass surface; in glass mode the dialog must be transparent and flat,
-      // otherwise it renders as a second opaque box inside the glass frame.
-      backgroundColor: glass ? Colors.transparent : colors.surface,
-      surfaceTintColor: glass ? Colors.transparent : null,
-      elevation: glass ? 0 : null,
-      shadowColor: glass ? Colors.transparent : null,
-      insetPadding: glass ? EdgeInsets.zero : wTheme.insetPadding,
-      contentPadding: wTheme.contentPadding,
-      actionsPadding: wTheme.actionsPadding,
-      actionsAlignment: wTheme.actionsAlignment,
-      icon: icon != null ? TIcon.raw(icon, size: wTheme.iconSize!, color: color) : null,
-      title: title != null ? Text(title!, style: wTheme.titleStyle) : null,
-      content: text is String
-          ? (progress
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(color: color, strokeWidth: 2.5),
-                    ),
-                    SizedBox(width: 16),
-                    progressStream != null
+    final iconWidget = icon != null ? TIcon.raw(icon, size: wTheme.iconSize!, color: color) : null;
+    final content = text is String
+        ? (progress
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(color: color, strokeWidth: 2.5),
+                  ),
+                  SizedBox(width: 16),
+                  Flexible(
+                    child: progressStream != null
                         ? StreamBuilder<String>(
                             stream: progressStream,
                             initialData: text,
@@ -160,30 +149,84 @@ class TAlert extends StatelessWidget {
                             },
                           )
                         : Text(text, textAlign: wTheme.contentTextAlign, style: wTheme.contentStyle),
-                  ],
-                )
-              : Text(text, textAlign: wTheme.contentTextAlign, style: wTheme.contentStyle))
-          : (text is Widget ? text : null),
-      actions: [
-        if (closeButton != null)
-          TButton(
-            size: TButtonSize.md.copyWith(minW: wTheme.closeButtonWidth),
-            type: wTheme.closeButtonType,
-            color: confirmButton != null ? wTheme.closeButtonColor : color,
-            icon: closeButton!.icon,
-            text: closeButton!.text,
-            onPressed: (_) => closeButton!.onClick?.call(),
-          ),
-        if (confirmButton != null)
-          TButton(
-            size: TButtonSize.md.copyWith(minW: wTheme.confirmButtonWidth),
-            type: wTheme.confirmButtonType,
-            color: color,
-            icon: confirmButton!.icon,
-            text: confirmButton!.text,
-            onPressed: (_) => confirmButton!.onClick?.call(),
-          ),
-      ],
+                  ),
+                ],
+              )
+            : Text(text, textAlign: wTheme.contentTextAlign, style: wTheme.contentStyle))
+        : (text is Widget ? text : null);
+    final actions = <Widget>[
+      if (closeButton != null)
+        TButton(
+          size: TButtonSize.md.copyWith(minW: wTheme.closeButtonWidth),
+          type: wTheme.closeButtonType,
+          color: confirmButton != null ? wTheme.closeButtonColor : color,
+          icon: closeButton!.icon,
+          text: closeButton!.text,
+          onPressed: (_) => closeButton!.onClick?.call(),
+        ),
+      if (confirmButton != null)
+        TButton(
+          size: TButtonSize.md.copyWith(minW: wTheme.confirmButtonWidth),
+          type: wTheme.confirmButtonType,
+          color: color,
+          icon: confirmButton!.icon,
+          text: confirmButton!.text,
+          onPressed: (_) => confirmButton!.onClick?.call(),
+        ),
+    ];
+
+    // A Dialog laid out by hand, not an AlertDialog: AlertDialog wraps its body in IntrinsicWidth, which measures the content's intrinsic
+    // size, and content holding a LayoutBuilder (a grid, a key-value section, an aligned row) cannot answer that and throws. The hosting
+    // TModal already gives the alert its width, so the content just fills it. Paddings follow Material 3's AlertDialog.
+    return Dialog(
+      // The hosting TModal already paints the glass surface; in glass mode the dialog must be transparent and flat,
+      // otherwise it renders as a second opaque box inside the glass frame.
+      backgroundColor: glass ? Colors.transparent : colors.surface,
+      surfaceTintColor: glass ? Colors.transparent : null,
+      elevation: glass ? 0 : null,
+      shadowColor: glass ? Colors.transparent : null,
+      insetPadding: glass ? EdgeInsets.zero : wTheme.insetPadding,
+      child: Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (iconWidget != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(24, 24, 24, title != null || content != null ? 16 : 24),
+                child: Center(child: iconWidget),
+              ),
+            if (title != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(24, iconWidget == null ? 24 : 0, 24, content == null ? 20 : 0),
+                child: Semantics(
+                  container: true,
+                  namesRoute: true,
+                  child: Text(title!, style: wTheme.titleStyle, textAlign: iconWidget != null ? TextAlign.center : TextAlign.start),
+                ),
+              ),
+            if (content != null)
+              Flexible(
+                child: Padding(
+                  padding: wTheme.contentPadding ?? const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                  child: content,
+                ),
+              ),
+            if (actions.isNotEmpty)
+              Padding(
+                padding: wTheme.actionsPadding ?? const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: OverflowBar(
+                  alignment: wTheme.actionsAlignment,
+                  spacing: 8,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: actions,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

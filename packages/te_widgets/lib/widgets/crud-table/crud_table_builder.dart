@@ -46,6 +46,7 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
             headers: headers,
             controller: controller,
             itemsPerPageOptions: widget.config.itemsPerPageOptions,
+            onItemsPerPageChanged: _onUserItemsPerPageChanged,
             rowBuilder: _fxRowBuilder(controller),
             rowColorBuilder: widget.rowColorBuilder,
             rowAccentBuilder: widget.rowAccentBuilder,
@@ -418,6 +419,23 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
       ));
     }
 
+    // The page's own actions come after View / Edit and before the destructive Archive / Delete.
+    for (final action in widget.config.activeActions) {
+      if (_crudVisible(action.permission, action.onDenied) &&
+          canPerformActionSync(item, action.canPerform, key: 'custom:${action.tooltip}')) {
+        buttons.add(TButtonGroupItem(
+          tooltip: action.tooltip,
+          semanticIdentifier: 'row-action-${action.tooltip.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}',
+          icon: action.icon,
+          color: action.color,
+          showFlat: true,
+          permission: action.permission,
+          onDenied: _crudDenied(action.permission, action.onDenied),
+          onPressed: (_) => performAction(() => action.onPressed(item)),
+        ));
+      }
+    }
+
     if (widget.onArchive != null && _crudVisible(_perms?.archive) && canPerformActionSync(item, widget.config.canArchive, key: 'archive')) {
       buttons.add(TButtonGroupItem(
         tooltip: 'Archive',
@@ -446,22 +464,6 @@ extension _TCrudTableBuilderExt<T, K, F extends TFormBase> on _TCrudTableState<T
         wrap: (button) => TPopoverService.confirmDelete(context,
             name: widget.itemTitle?.call(item), onConfirm: () => handleDelete(item, _listController), child: button),
       ));
-    }
-
-    for (final action in widget.config.activeActions) {
-      if (_crudVisible(action.permission, action.onDenied) &&
-          canPerformActionSync(item, action.canPerform, key: 'custom:${action.tooltip}')) {
-        buttons.add(TButtonGroupItem(
-          tooltip: action.tooltip,
-          semanticIdentifier: 'row-action-${action.tooltip.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}',
-          icon: action.icon,
-          color: action.color,
-          showFlat: true,
-          permission: action.permission,
-          onDenied: _crudDenied(action.permission, action.onDenied),
-          onPressed: (_) => performAction(() => action.onPressed(item)),
-        ));
-      }
     }
 
     return buttons;

@@ -47,6 +47,18 @@ class TLayout extends ConsumerStatefulWidget {
   /// Show the profile under the logo instead of pinned at the bottom (sidebar position only).
   final bool showProfileBelowLogo;
 
+  /// Shortcut items that lead the mobile bottom bar (not shown in the sidebar), e.g. links to another shell.
+  /// They take bottom bar slots from the automatically picked menu items.
+  final List<TSidebarItem> bottomBarActions;
+
+  /// On mobile, show the [profile] as a bottom bar item (before "More") whose tap opens the profile menu.
+  /// It takes one bottom bar slot from the automatically picked menu items.
+  final bool showProfileInBottomBar;
+
+  /// On mobile, show [actions] and the fullscreen toggle at the right of the top bar instead of at the bottom
+  /// of the sidebar overlay.
+  final bool mobileActionsInTopBar;
+
   /// Show the route trail in the desktop top bar. Turn it off when the routes are flat, where the trail only repeats the selected menu item.
   final bool showBreadcrumbs;
 
@@ -78,6 +90,9 @@ class TLayout extends ConsumerStatefulWidget {
     this.profilePosition,
     this.showProfileBelowLogo = false,
     this.showBreadcrumbs = true,
+    this.bottomBarActions = const [],
+    this.mobileActionsInTopBar = false,
+    this.showProfileInBottomBar = false,
   });
 
   @override
@@ -152,6 +167,8 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
     });
   }
 
+  bool get _profileInBottomBar => widget.showProfileInBottomBar && widget.profile != null;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -169,6 +186,8 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
       TSidebarItemsResolver.resolve(widget.items),
       isMobile: isMobile,
       showHamburgerMenu: widget.showHamburgerMenu,
+      extraBottomBarItems: widget.bottomBarActions,
+      reservedBottomBarSlots: _profileInBottomBar ? 1 : 0,
     );
 
     Widget buildSidebar(TSidebarMode mode) => LayoutDesktopSidebar(
@@ -210,13 +229,6 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
 
     return Scaffold(
       backgroundColor: cardColor,
-      bottomNavigationBar: isMobile && resolved.bottomBarItems.isNotEmpty
-          ? LayoutBottomBar(
-              items: resolved.bottomBarItems,
-              logo: widget.minifiedLogo ?? widget.logo,
-              onOpenMore: _toggleMobileSidebar,
-            )
-          : null,
       body: SafeArea(
         child: Stack(
           fit: StackFit.expand,
@@ -236,8 +248,23 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
                               showHamburgerMenu: widget.showHamburgerMenu || resolved.bottomBarItems.isEmpty,
                               isSidebarOpen: _isMobileSidebarOpen,
                               onToggleSidebar: _toggleMobileSidebar,
+                              actions: widget.mobileActionsInTopBar ? widget.actions : null,
+                              showFullscreenToggle: widget.mobileActionsInTopBar && widget.showFullscreenToggle,
                             )),
                             Expanded(child: LayoutMainContent(isMobile: true, backgroundColor: Colors.transparent, child: widget.child)),
+                            // Inside the background (not Scaffold.bottomNavigationBar), so the floating glass pill has the
+                            // colourful backdrop to blur. Hidden while the keyboard is up, as a bottomNavigationBar would be.
+                            if (resolved.bottomBarItems.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0)
+                              LayoutBottomBar(
+                                items: resolved.bottomBarItems,
+                                logo: widget.minifiedLogo ?? widget.logo,
+                                onOpenMore: _toggleMobileSidebar,
+                                profile: _profileInBottomBar ? widget.profile : null,
+                                showThemeToggle: widget.showThemeToggle,
+                                showColorToggle: widget.showColorToggle,
+                                showLogout: widget.showLogout,
+                                onLogout: widget.onLogout,
+                              ),
                           ],
                         )
                       : Builder(
@@ -317,8 +344,8 @@ class _TLayoutState extends ConsumerState<TLayout> with SingleTickerProviderStat
                   profile: widget.profile,
                   showThemeToggle: widget.showThemeToggle,
                   showColorToggle: widget.showColorToggle,
-                  actions: widget.actions,
-                  showFullscreenToggle: widget.showFullscreenToggle,
+                  actions: widget.mobileActionsInTopBar ? null : widget.actions,
+                  showFullscreenToggle: !widget.mobileActionsInTopBar && widget.showFullscreenToggle,
                   showLogout: widget.showLogout,
                   onLogout: widget.onLogout,
                   onItemTap: _closeMobileSidebar,
@@ -374,8 +401,8 @@ class _DotCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ground = dark ? const Color(0xFF16181C) : const Color(0xFFF1F3F5);
-    final dot = dark ? const Color(0xFF2A2D33) : const Color(0xFFDCE0E5);
+    final ground = dark ? const Color(0xFF16181C) : const Color(0xFFE9ECEF);
+    final dot = dark ? const Color(0xFF2A2D33) : const Color(0xFFD4D8DE);
     return CustomPaint(painter: _DotPainter(ground, dot), child: child);
   }
 }

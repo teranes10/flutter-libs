@@ -30,7 +30,7 @@ final glassImageHashKey = 'te_glass_image_hash';
 final glassIdleKey = 'te_glass_idle_seconds';
 final glassTweaksKey = 'te_glass_tweaks';
 
-ThemeMode _initialTheme = ThemeMode.light;
+ThemeMode _initialTheme = ThemeMode.dark;
 TSidebarMode _initialSidebarMode = TSidebarMode.full;
 int _initialPrimaryColorIndex = 0;
 Color? _initialCustomColor;
@@ -382,7 +382,7 @@ Future<void> initializeApp({
     'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
     'system' => ThemeMode.system,
-    _ => themeMode ?? ThemeMode.light,
+    _ => themeMode ?? ThemeMode.dark,
   };
 
   final savedMode = p.getString(sidebarModeKey);

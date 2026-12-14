@@ -141,9 +141,13 @@ class TAppTheme {
   TAppTheme copyWith({
     ColorScheme? lightScheme,
     ColorScheme? darkScheme,
+    Color? lightBackground,
+    Color? darkBackground,
     TWidgetThemeExtension Function(ColorScheme colors)? widgetThemeBuilder,
   }) {
     return TAppTheme(
+      lightBackground: lightBackground ?? this.lightBackground,
+      darkBackground: darkBackground ?? this.darkBackground,
       lightScheme: lightScheme ?? this.lightScheme,
       darkScheme: darkScheme ?? this.darkScheme,
       widgetThemeBuilder: widgetThemeBuilder ?? this.widgetThemeBuilder,

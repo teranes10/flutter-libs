@@ -1031,6 +1031,10 @@ class TTableHeader<T, K> {
         builder = _editableCellBuilder<T, K>(
             text: text, get: get, builder: builder, displayBuilder: displayBuilder, error: error, placeholder: placeholder);
 
+  /// How long [TTableHeader.textField] / [TTableHeader.numberField] wait after the last change before calling `set`:
+  /// typing saves once on a pause (and when the cell closes), not per character. [Duration.zero] commits each change.
+  static const Duration defaultCommitDelay = Duration(milliseconds: 400);
+
   /// Creates an editable text field header.
   TTableHeader.textField(
     String text,
@@ -1052,6 +1056,7 @@ class TTableHeader<T, K> {
     double Function(T data)? widthEstimator,
     TInputDecorationType decorationType = TInputDecorationType.outline,
     TInputSize size = TInputSize.sm,
+    Duration commitDelay = defaultCommitDelay,
   }) : this.editable(
           text,
           get: get,
@@ -1075,7 +1080,8 @@ class TTableHeader<T, K> {
                 final w = str.isNotEmpty ? TTableTheme.measureTextWidth(str) : 0.0;
                 return math.max(w, 80.0);
               }),
-          builder: _textFieldEditor<T>(decorationType: decorationType, size: size, placeholder: placeholder, get: get, set: set),
+          builder: _textFieldEditor<T>(
+              decorationType: decorationType, size: size, placeholder: placeholder, get: get, set: set, commitDelay: commitDelay),
         );
 
   /// Creates an editable number field header.
@@ -1099,6 +1105,7 @@ class TTableHeader<T, K> {
     double Function(T data)? widthEstimator,
     TInputDecorationType decorationType = TInputDecorationType.outline,
     TInputSize size = TInputSize.sm,
+    Duration commitDelay = defaultCommitDelay,
   }) : this.editable(
           text,
           get: get,
@@ -1122,7 +1129,8 @@ class TTableHeader<T, K> {
                 final w = str.isNotEmpty ? TTableTheme.measureTextWidth(str) : 0.0;
                 return math.max(w + 56.0, 90.0);
               }),
-          builder: _numberFieldEditor<T>(decorationType: decorationType, size: size, placeholder: placeholder, get: get, set: set),
+          builder: _numberFieldEditor<T>(
+              decorationType: decorationType, size: size, placeholder: placeholder, get: get, set: set, commitDelay: commitDelay),
         );
 
   /// Automatically generates a list of [TFilterDef]s from the given [headers]

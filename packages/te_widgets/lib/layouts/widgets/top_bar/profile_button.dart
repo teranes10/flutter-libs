@@ -36,30 +36,44 @@ class LayoutProfileButton extends ConsumerWidget {
     this.showLayoutSwitch = true,
   });
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  /// Just the circular picture of a [TImage] profile, without its name and role; any other widget is returned as is.
+  /// [size] and [padding] override the profile's own (e.g. to fit an icon slot).
+  static Widget avatarOf(Widget profile, {double? size, double? padding}) {
+    if (profile is! TImage) return profile;
+    return TImage.circle(
+      url: profile.url,
+      bytes: profile.bytes,
+      size: size ?? profile.size,
+      placeholder: profile.placeholder,
+      padding: padding ?? profile.padding,
+      cacheKey: profile.cacheKey,
+      forceCache: profile.forceCache,
+      disabled: true,
+    );
+  }
+
+  /// The profile menu: an optional name/role header (from a [TImage] profile's title and subtitle), then theme,
+  /// customize, [actions] and log out. Shared by the profile button and the mobile bottom bars.
+  static List<TDropdownItem> menuItems(
+    BuildContext context,
+    WidgetRef ref, {
+    required Widget profile,
+    bool showHeader = true,
+    bool showThemeToggle = true,
+    bool showColorToggle = true,
+    bool showLogout = true,
+    VoidCallback? onLogout,
+    List<Widget>? actions,
+    bool showLayoutSwitch = true,
+  }) {
     final themeState = ref.watch(themeNotifierProvider);
     final colors = context.colors;
-
     final source = profile;
-    final avatar = minified && source is TImage
-        ? TImage.circle(
-            url: source.url,
-            bytes: source.bytes,
-            size: source.size,
-            placeholder: source.placeholder,
-            padding: source.padding,
-            cacheKey: source.cacheKey,
-            forceCache: source.forceCache,
-            disabled: true,
-          )
-        : profile;
-
-    final items = <TDropdownItem>[
-      if (minified && source is TImage && (source.title != null || source.subTitle != null))
+    return <TDropdownItem>[
+      if (showHeader && source is TImage && (source.title != null || source.subTitle != null))
         TDropdownItem(
           customContent: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+            padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -68,7 +82,7 @@ class LayoutProfileButton extends ConsumerWidget {
                   Text(source.title!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: colors.onSurface)),
                 if (source.subTitle != null)
                   Text(source.subTitle!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w300, color: colors.onSurfaceVariant)),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Divider(height: 1, color: colors.outlineVariant),
               ],
             ),
@@ -88,10 +102,10 @@ class LayoutProfileButton extends ConsumerWidget {
           onTap: () => showThemeCustomizer(context, showNavigation: showLayoutSwitch),
         ),
       if (actions != null)
-        for (final action in actions!)
+        for (final action in actions)
           TDropdownItem(
             customContent: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: action,
             ),
           ),
@@ -102,6 +116,27 @@ class LayoutProfileButton extends ConsumerWidget {
           onTap: onLogout,
         ),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+
+    final source = profile;
+    final avatar = minified && source is TImage ? avatarOf(source) : profile;
+
+    final items = menuItems(
+      context,
+      ref,
+      profile: profile,
+      showHeader: minified,
+      showThemeToggle: showThemeToggle,
+      showColorToggle: showColorToggle,
+      showLogout: showLogout,
+      onLogout: onLogout,
+      actions: actions,
+      showLayoutSwitch: showLayoutSwitch,
+    );
 
     if (items.isEmpty) return avatar;
 
@@ -201,5 +236,5 @@ class _SegmentPad extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: child);
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 2), child: child);
 }

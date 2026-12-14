@@ -19,8 +19,8 @@ extension TFormBaseTableHeaders<F extends TFormBase> on F {
   ///
   /// The receiver is only used as a template for column titles; cells always read
   /// and edit the fields of the row's own form instance. Sub-form fields and fields
-  /// without a [TFormField.prop] are skipped. Column title comes from the field's
-  /// label (falling back to `Field n`); use [titles] to override per field index.
+  /// without a [TFormField.prop] are skipped. Column title comes from [TFormField.label],
+  /// else the input widget's label (falling back to `Field n`); use [titles] to override per field index.
   /// [onChanged] fires whenever a cell edit changes a field of any row.
   List<TTableHeader<F, K>> toTableHeaders<K>({
     Map<int, String>? titles,
@@ -38,7 +38,7 @@ extension TFormBaseTableHeaders<F extends TFormBase> on F {
       if (field.isSubForm || field.prop == null) continue;
 
       final widget = field._field;
-      final label = widget is TInputFieldMixin ? (widget as TInputFieldMixin).label : null;
+      final label = field.label ?? (widget is TInputFieldMixin ? (widget as TInputFieldMixin).label : null);
       final title = titles?[i] ?? (label.isNullOrBlank ? 'Field ${i + 1}' : label!);
 
       final cell = TTableHeader<F, K>.editable(

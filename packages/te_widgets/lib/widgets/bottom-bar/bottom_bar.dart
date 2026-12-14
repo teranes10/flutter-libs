@@ -78,6 +78,10 @@ class TBottomBar extends StatelessWidget {
   /// Plays a light selection haptic when an item is tapped. Defaults to true.
   final bool haptic;
 
+  /// Draws the bar as a floating pill inset from the screen edges (glass when glass is on, else a raised surface)
+  /// instead of a full-width edge-to-edge bar. [margin] then sets the inset; defaults to 12 at the sides and 10 below.
+  final bool floating;
+
   /// Creates a bottom bar.
   const TBottomBar({
     super.key,
@@ -96,7 +100,37 @@ class TBottomBar extends StatelessWidget {
     this.iconSize = 24,
     this.itemPadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     this.haptic = true,
+    this.floating = false,
   });
+
+  /// Default inset of a [floating] bar.
+  static const EdgeInsets floatingMargin = EdgeInsets.fromLTRB(12, 0, 12, 10);
+
+  /// Wraps [child] in the floating pill shell shared by [TBottomBar] and layout bars built around custom content:
+  /// safe area, [margin] inset, and a glass surface (or a raised surface without glass).
+  static Widget floatingShell(BuildContext context, {required Widget child, EdgeInsets? margin, Color? background, double? height}) {
+    final colors = context.colors;
+    final radius = BorderRadius.circular(32);
+    final glass = TGlassStyle.resolve(context);
+    final bg = background ?? colors.surface;
+
+    final Widget pill = glass != null
+        ? TGlassSurface(style: glass, borderRadius: radius, color: bg, child: SizedBox(height: height, child: child))
+        : Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: radius,
+              border: Border.all(color: colors.outlineVariant.withAlpha(160)),
+              boxShadow: [
+                BoxShadow(color: colors.shadow.withAlpha(colors.isDarkMode ? 60 : 26), blurRadius: 18, offset: const Offset(0, 6)),
+              ],
+            ),
+            child: ClipRRect(borderRadius: radius, child: child),
+          );
+
+    return SafeArea(top: false, child: Padding(padding: margin ?? floatingMargin, child: pill));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +138,25 @@ class TBottomBar extends StatelessWidget {
     final mBackground = background ?? colors.surface;
     final mBorderRadius =
         borderRadius ?? (textPosition == TBottomBarTextPosition.rightActive || textPosition == TBottomBarTextPosition.none ? 24 : 14);
+
+    final row = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: [
+        for (int index = 0; index < items.length; index++)
+          if (!context.authResolve(items[index].permission, target: TAuthTarget.bottomBar, onDenied: items[index].onDenied).isHidden)
+            _buildItem(context, index, mBorderRadius),
+      ],
+    );
+
+    if (floating) {
+      return floatingShell(
+        context,
+        margin: margin,
+        background: background,
+        height: height,
+        child: Padding(padding: padding ?? const EdgeInsets.all(6), child: row),
+      );
+    }
 
     final glass = TGlassStyle.resolve(context) != null;
 
@@ -124,17 +177,7 @@ class TBottomBar extends StatelessWidget {
                 ),
               ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            for (int index = 0; index < items.length; index++)
-              if (!context.authResolve(items[index].permission, target: TAuthTarget.bottomBar, onDenied: items[index].onDenied).isHidden)
-                _buildItem(context, index, mBorderRadius),
-          ],
-        ),
-      ),
+      child: SafeArea(top: false, child: row),
     );
 
     return TGlassBar.wrap(context, color: mBackground, frosted: true, child: bar);
@@ -145,6 +188,7 @@ class TBottomBar extends StatelessWidget {
     final disabled = context.authResolve(item.permission, target: TAuthTarget.bottomBar, onDenied: item.onDenied).isDisabled;
     final isActive = index == currentIndex;
 
+    final hasDropdown = item.items != null && item.items!.isNotEmpty;
     final child = _BottomBarItemWidget(
       item: item,
       isActive: isActive,
@@ -152,20 +196,23 @@ class TBottomBar extends StatelessWidget {
       textPosition: textPosition,
       color: color,
       borderRadius: mBorderRadius,
-      onTap: () {
-        if (haptic) TFeedback.selection();
-        onTap?.call(index);
-      },
+      // An item with a dropdown leaves the tap to the TDropdown around it: an active InkWell here would win the
+      // gesture arena and the dropdown would never open.
+      onTap: hasDropdown
+          ? null
+          : () {
+              if (haptic) TFeedback.selection();
+              onTap?.call(index);
+            },
       textStyle: textStyle,
       iconSize: iconSize,
       padding: itemPadding,
+      raised: !floating,
     );
 
     if (disabled) return IgnorePointer(child: Opacity(opacity: 0.45, child: child));
 
-    return item.items != null && item.items!.isNotEmpty
-        ? TDropdown(items: item.items ?? [], triggerMode: TDropdownTriggerMode.tap, child: child)
-        : child;
+    return hasDropdown ? TDropdown(items: item.items ?? [], triggerMode: TDropdownTriggerMode.tap, child: child) : child;
   }
 }
 
@@ -176,10 +223,13 @@ class _BottomBarItemWidget extends StatelessWidget {
   final TBottomBarTextPosition textPosition;
   final Color? color;
   final double borderRadius;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final TextStyle? textStyle;
   final double iconSize;
   final EdgeInsets padding;
+
+  /// Emphasized items lift above the bar; a floating pill clips, so there they stay inside it.
+  final bool raised;
 
   const _BottomBarItemWidget({
     required this.item,
@@ -192,6 +242,7 @@ class _BottomBarItemWidget extends StatelessWidget {
     this.textStyle,
     required this.iconSize,
     required this.padding,
+    this.raised = true,
   });
 
   @override
@@ -293,13 +344,13 @@ class _BottomBarItemWidget extends StatelessWidget {
         onTap: onTap,
         radius: 36,
         child: Transform.translate(
-          offset: const Offset(0, -10),
+          offset: Offset(0, raised ? -10 : 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: raised ? 56 : 44,
+                height: raised ? 56 : 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: mColor,
@@ -307,10 +358,13 @@ class _BottomBarItemWidget extends StatelessWidget {
                     BoxShadow(color: mColor.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
                   ],
                 ),
-                child: TIcon(icon: icon, color: colors.onPrimary, size: iconSize + 2, padding: EdgeInsets.all(12)),
+                child: TIcon(icon: icon, color: colors.onPrimary, size: iconSize + 2, padding: EdgeInsets.all(raised ? 12 : 8)),
               ),
-              const SizedBox(height: 2),
-              Text(item.label, style: labelStyle.copyWith(color: mColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+              // Floating pill: the circle alone (the label is still read out through Semantics).
+              if (raised) ...[
+                const SizedBox(height: 2),
+                Text(item.label, style: labelStyle.copyWith(color: mColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
             ],
           ),
         ),

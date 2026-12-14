@@ -97,6 +97,10 @@ class TModal extends StatelessWidget {
   /// like popovers and menus over a map. No effect without glass.
   final bool overPlatformView;
 
+  /// Whether the modal can be moved over the screen by dragging its header (the default header, or a [TPageWrapper] header from
+  /// [layoutBuilder]). Never on mobile or [fullscreen]. Defaults to true.
+  final bool draggable;
+
   /// Creates a modal dialog.
   const TModal(
     this.child, {
@@ -113,6 +117,7 @@ class TModal extends StatelessWidget {
     this.actions,
     this.layoutBuilder,
     this.overPlatformView = false,
+    this.draggable = true,
   });
 
   @override
@@ -151,27 +156,30 @@ class TModal extends StatelessWidget {
         backgroundColor: Colors.transparent,
         body: CustomSingleChildLayout(
           delegate: _ModalPositionDelegate(preferredTopRatio: preferredTopRatio),
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            onTap: () {}, // Prevent tap propagation
-            child: TGlassSurface.wrap(
-              context,
-              radius: mBorderRadius,
-              color: overPlatformView ? TGlassSurface.overlayTint(context) : colors.surface,
-              // Modals sit over a busy page, so they are more opaque than inline panels.
-              alpha: overPlatformView ? TGlassTuning.overlayFillAlpha : (colors.isDarkMode ? null : 200),
-              child: Material(
-                color: TGlassStyle.resolve(context) != null ? Colors.transparent : colors.surface,
-                borderRadius: mBorderRadius,
-                clipBehavior: Clip.antiAlias,
-                child: Container(
-                  width: mWidth,
-                  height: mHeight,
-                  constraints: mConstraints,
-                  foregroundDecoration: TGlassStyle.resolve(context) == null || colors.isDarkMode
-                      ? null
-                      : BoxDecoration(borderRadius: mBorderRadius, border: Border.all(color: colors.outline.withAlpha(70))),
-                  child: _backed(context, mBorderRadius, layoutBuilder?.call(context, child) ?? _layout(context, colors, child)),
+          child: TDragMove(
+            enabled: draggable && !fullscreen && !context.isMobile,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTap: () {}, // Prevent tap propagation
+              child: TGlassSurface.wrap(
+                context,
+                radius: mBorderRadius,
+                color: overPlatformView ? TGlassSurface.overlayTint(context) : colors.surface,
+                // Modals sit over a busy page, so they are more opaque than inline panels.
+                alpha: overPlatformView ? TGlassTuning.overlayFillAlpha : (colors.isDarkMode ? null : 200),
+                child: Material(
+                  color: TGlassStyle.resolve(context) != null ? Colors.transparent : colors.surface,
+                  borderRadius: mBorderRadius,
+                  clipBehavior: Clip.antiAlias,
+                  child: Container(
+                    width: mWidth,
+                    height: mHeight,
+                    constraints: mConstraints,
+                    foregroundDecoration: TGlassStyle.resolve(context) == null || colors.isDarkMode
+                        ? null
+                        : BoxDecoration(borderRadius: mBorderRadius, border: Border.all(color: colors.outline.withAlpha(70))),
+                    child: _backed(context, mBorderRadius, layoutBuilder?.call(context, child) ?? _layout(context, colors, child)),
+                  ),
                 ),
               ),
             ),
@@ -204,33 +212,35 @@ class TModal extends StatelessWidget {
         ? const EdgeInsets.only(left: 10, right: 10, top: 15, bottom: 10)
         : const EdgeInsets.only(left: 25, right: 15, top: 15, bottom: 5);
 
-    return Container(
-      padding: padding,
-      child: Row(
-        mainAxisAlignment: isMobile ? MainAxisAlignment.start : MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        spacing: 6,
-        children: [
-          if (showCloseButton == true && isMobile)
-            TIcon(
-                icon: HugeIcons.strokeRoundedArrowLeft01,
-                size: 21,
-                padding: EdgeInsets.fromLTRB(3, 3, 3, 1.2),
-                onTap: () => onClose?.call()),
-          Expanded(
-            child: title != null
-                ? Text(title ?? '',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w300,
-                      color: colors.onSurface,
-                      overflow: TextOverflow.ellipsis,
-                    ))
-                : SizedBox.shrink(),
-          ),
-          if (actions != null) ...actions!,
-          if (showCloseButton == true && !isMobile) TIcon.close(size: 20, onTap: () => onClose?.call()),
-        ],
+    return TDragMoveHandle(
+      child: Container(
+        padding: padding,
+        child: Row(
+          mainAxisAlignment: isMobile ? MainAxisAlignment.start : MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          spacing: 6,
+          children: [
+            if (showCloseButton == true && isMobile)
+              TIcon(
+                  icon: HugeIcons.strokeRoundedArrowLeft01,
+                  size: 21,
+                  padding: EdgeInsets.fromLTRB(3, 3, 3, 1.2),
+                  onTap: () => onClose?.call()),
+            Expanded(
+              child: title != null
+                  ? Text(title ?? '',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w300,
+                        color: colors.onSurface,
+                        overflow: TextOverflow.ellipsis,
+                      ))
+                  : SizedBox.shrink(),
+            ),
+            if (actions != null) ...actions!,
+            if (showCloseButton == true && !isMobile) TIcon.close(size: 20, onTap: () => onClose?.call()),
+          ],
+        ),
       ),
     );
   }

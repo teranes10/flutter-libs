@@ -27,6 +27,12 @@ class TTableTheme extends TListTheme {
   /// If available width is less than this threshold (defaults to 700.0), the side list is hidden.
   final double? minSideExpandWidth;
 
+  /// App-wide default page size for [TCrudTable] when its config leaves `itemsPerPage` unset (0). Null keeps auto-fit.
+  final int? itemsPerPage;
+
+  /// App-wide default choices for the items-per-page dropdown when a table gives none.
+  final List<int>? itemsPerPageOptions;
+
   /// Creates a table theme.
   const TTableTheme({
     super.animationBuilder = TListAnimationBuilders.staggered,
@@ -54,6 +60,8 @@ class TTableTheme extends TListTheme {
     this.dense = false,
     this.expandSideListWidth,
     this.minSideExpandWidth,
+    this.itemsPerPage,
+    this.itemsPerPageOptions,
     required this.headerTheme,
     required this.mobileCardTheme,
     required this.rowCardTheme,
@@ -86,6 +94,8 @@ class TTableTheme extends TListTheme {
     bool? dense,
     double? expandSideListWidth,
     double? minSideExpandWidth,
+    int? itemsPerPage,
+    List<int>? itemsPerPageOptions,
     TTableRowHeaderTheme? headerTheme,
     TTableMobileCardTheme? mobileCardTheme,
     TTableRowCardTheme? rowCardTheme,
@@ -117,6 +127,8 @@ class TTableTheme extends TListTheme {
       dense: dense ?? this.dense,
       expandSideListWidth: expandSideListWidth ?? this.expandSideListWidth,
       minSideExpandWidth: minSideExpandWidth ?? this.minSideExpandWidth,
+      itemsPerPage: itemsPerPage ?? this.itemsPerPage,
+      itemsPerPageOptions: itemsPerPageOptions ?? this.itemsPerPageOptions,
       headerTheme: headerTheme ?? this.headerTheme,
       mobileCardTheme: mobileCardTheme ?? this.mobileCardTheme,
       rowCardTheme: rowCardTheme ?? this.rowCardTheme,

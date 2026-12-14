@@ -44,7 +44,12 @@ class MobileSidebarOverlay extends StatelessWidget {
                   child: ClipRect(
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                      child: Container(color: Colors.black.withValues(alpha: 0.45)),
+                      // Glass + light: the modal barrier's faint accent tint; black greys out the glass panel.
+                      child: Container(
+                        color: TGlassStyle.resolve(context) != null && !context.colors.isDarkMode
+                            ? context.colors.primary.withAlpha(38)
+                            : Colors.black.withValues(alpha: 0.45),
+                      ),
                     ),
                   ),
                 ),
@@ -98,12 +103,26 @@ class MobileSidebarOverlayPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final constraints = BoxConstraints(minWidth: minWidth ?? 0, maxWidth: maxWidth);
+    final content = _content(context);
+
+    // Glass: a floating pane like the desktop sidebar, with the dense overlay fill (it sits over page content).
+    if (TGlassStyle.resolve(context) != null) {
+      const radius = BorderRadius.all(Radius.circular(16));
+      return SafeArea(
+        right: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+          child: ConstrainedBox(
+            constraints: constraints,
+            child: TGlassSurface.overlay(context, radius: radius, child: Material(type: MaterialType.transparency, child: content)),
+          ),
+        ),
+      );
+    }
 
     return Container(
-      constraints: BoxConstraints(
-        minWidth: minWidth ?? 0,
-        maxWidth: maxWidth,
-      ),
+      constraints: constraints,
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
         border: Border(right: BorderSide(color: colors.outlineVariant)),
@@ -115,57 +134,57 @@ class MobileSidebarOverlayPanel extends StatelessWidget {
           ),
         ],
       ),
-      child: SafeArea(
-        child: Sidebar(
-          items: sidebarItems,
-          minWidth: minWidth,
-          maxWidth: maxWidth,
-          minifiedWidth: minifiedWidth,
-          isMinimized: false,
-          onTap: (_) => onItemTap(),
-          theme: TSidebarTheme.defaultTheme(context).copyWith(
-            itemPadding: const EdgeInsets.fromLTRB(8, 12, 6, 12),
-            childPadding: const EdgeInsets.fromLTRB(8, 9, 4, 9),
-          ),
-          header: logo == null ? null : Padding(padding: const EdgeInsets.fromLTRB(14, 12, 12, 0), child: logo),
-          pinnedFooter: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 12, 12),
-            child: profile == null
-                ? LayoutActionsRow(
-                    profile: null,
-                    showThemeToggle: showThemeToggle,
-                    showColorToggle: showColorToggle,
-                    actions: actions,
-                    showFullscreenToggle: showFullscreenToggle,
-                    showLogout: showLogout,
-                    onLogout: onLogout,
-                    spacing: 10,
-                    runSpacing: 10,
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if ((actions?.isNotEmpty ?? false) || (TFullscreen.isSupported && showFullscreenToggle)) ...[
-                        Wrap(spacing: 10, runSpacing: 10, children: [
-                          ...?actions,
-                          if (TFullscreen.isSupported && showFullscreenToggle) const LayoutFullscreenToggleButton(),
-                        ]),
-                        const SizedBox(height: 8),
-                      ],
-                      LayoutProfileButton(
-                        profile: profile!,
-                        expand: true,
-                        showThemeToggle: showThemeToggle,
-                        showColorToggle: showColorToggle,
-                        showLogout: showLogout,
-                        onLogout: onLogout,
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
+      child: SafeArea(child: content),
     );
   }
+
+  Widget _content(BuildContext context) => Sidebar(
+        items: sidebarItems,
+        minWidth: minWidth,
+        maxWidth: maxWidth,
+        minifiedWidth: minifiedWidth,
+        isMinimized: false,
+        onTap: (_) => onItemTap(),
+        theme: TSidebarTheme.defaultTheme(context).copyWith(
+          itemPadding: const EdgeInsets.fromLTRB(8, 12, 6, 12),
+          childPadding: const EdgeInsets.fromLTRB(8, 9, 4, 9),
+        ),
+        header: logo == null ? null : Padding(padding: const EdgeInsets.fromLTRB(14, 12, 12, 0), child: logo),
+        pinnedFooter: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 12, 12),
+          child: profile == null
+              ? LayoutActionsRow(
+                  profile: null,
+                  showThemeToggle: showThemeToggle,
+                  showColorToggle: showColorToggle,
+                  actions: actions,
+                  showFullscreenToggle: showFullscreenToggle,
+                  showLogout: showLogout,
+                  onLogout: onLogout,
+                  spacing: 10,
+                  runSpacing: 10,
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if ((actions?.isNotEmpty ?? false) || (TFullscreen.isSupported && showFullscreenToggle)) ...[
+                      Wrap(spacing: 10, runSpacing: 10, children: [
+                        ...?actions,
+                        if (TFullscreen.isSupported && showFullscreenToggle) const LayoutFullscreenToggleButton(),
+                      ]),
+                      const SizedBox(height: 8),
+                    ],
+                    LayoutProfileButton(
+                      profile: profile!,
+                      expand: true,
+                      showThemeToggle: showThemeToggle,
+                      showColorToggle: showColorToggle,
+                      showLogout: showLogout,
+                      onLogout: onLogout,
+                    ),
+                  ],
+                ),
+        ),
+      );
 }

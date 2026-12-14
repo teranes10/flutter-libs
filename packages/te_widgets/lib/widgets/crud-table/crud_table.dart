@@ -4,7 +4,9 @@ import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:te_widgets/te_widgets.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -16,6 +18,7 @@ part 'crud_table_export.dart';
 part 'crud_table_form.dart';
 part 'crud_table_settings.dart';
 part 'crud_table_row_fx.dart';
+part 'crud_table_saved_filters.dart';
 
 const double _kMobilePageInset = 12;
 const double _kDesktopPageInset = 6;
@@ -367,6 +370,35 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
   final ValueNotifier<int> _rowFxTick = ValueNotifier(0);
 
   bool _hasInitializedRouteSettings = false;
+  bool _hasAppliedThemeItemsPerPage = false;
+
+  /// The page size the user picked from the dropdown; persisted per table like the other settings.
+  int? _userItemsPerPage;
+
+  /// Puts [size] on an owned controller: before the first load it is set silently (the list's first load uses it),
+  /// otherwise the page reloads with it.
+  void _applyItemsPerPage(TListController<T, K> c, bool owned, int size) {
+    if (!owned || size <= 0) return;
+    c.autoItemsPerPage = false;
+    if (size == c.itemsPerPage) return;
+    if (c.isServerSide && c.isEmpty && !c.isFetching) {
+      c.updateState(who: 'applyItemsPerPage', itemsPerPage: size);
+    } else {
+      c.handleItemsPerPageChange(size);
+    }
+  }
+
+  void _applyItemsPerPageToBoth(int size) {
+    _applyItemsPerPage(_listController, _isControllerOwned, size);
+    _applyItemsPerPage(_archiveListController, _isArchiveControllerOwned, size);
+  }
+
+  /// The user picked [size] in one list's dropdown: keep the other list in step and remember it for this table.
+  void _onUserItemsPerPageChanged(int size) {
+    _userItemsPerPage = size;
+    _applyItemsPerPageToBoth(size);
+    _persistRouteSettings();
+  }
 
   List<String> get _headerOrder => _listController.headerOrder;
   Map<String, bool> get _headerVisibility => _listController.headerVisibility;
@@ -433,6 +465,12 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
 
   Map<String, dynamic>? _lastActiveFilters;
   Map<String, dynamic>? _lastArchiveFilters;
+
+  /// Saved filter conditions turned off from their chips, per tab (0 active, 1 archive); same shape as the advanced search.
+  final Map<int, Map<String, dynamic>> _disabledFilters = {};
+
+  /// Whether the saved-filter chips don't fit between the tabs and the search, and get a line of their own.
+  bool _savedFiltersOnOwnLine = false;
 
   void _onFiltersMaybeChanged() {
     final a = _listController.value.advancedSearch;
@@ -553,6 +591,11 @@ class _TCrudTableState<T, K, F extends TFormBase> extends State<TCrudTable<T, K,
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_hasAppliedThemeItemsPerPage) {
+      _hasAppliedThemeItemsPerPage = true;
+      final themeSize = (widget.theme ?? context.theme.tableTheme).itemsPerPage;
+      if (widget.config.itemsPerPage <= 0 && themeSize != null) _applyItemsPerPageToBoth(themeSize);
+    }
     if (!_hasInitializedRouteSettings && (widget.config.persistSettings ?? true)) {
       _hasInitializedRouteSettings = true;
       _restoreRouteSettings();

@@ -81,6 +81,7 @@ class TAlignedRow extends MultiChildRenderObjectWidget {
         ]);
 
   static Widget _wrapSide(Widget w, int side) {
+    if (w is TAlignedRowFill) return _Side(side: side, fill: true, child: w.child);
     if (w is Expanded) return _Side(side: side, child: w.child);
     if (w is Flexible) return _Side(side: side, child: w.child);
     return _Side(side: side, child: w);
@@ -116,6 +117,21 @@ class TAlignedRow extends MultiChildRenderObjectWidget {
   }
 }
 
+/// Marks one child of a [TAlignedRow] group as taking the free space of its row.
+///
+/// It never makes the row wrap: rows are built as if it had no width. Once placed, it is laid out at
+/// a tight width equal to the gap between the row's left items and its right group (0 when there is
+/// none, or in wrapper / expanded mode) and the full height of its row, and the right items before it
+/// move left to make room. Its
+/// child decides what to show at that width; only the first fill child is honoured.
+class TAlignedRowFill extends StatelessWidget {
+  final Widget child;
+  const TAlignedRowFill({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Internal parent-data
 // ─────────────────────────────────────────────────────────────────────────────
@@ -123,6 +139,9 @@ class TAlignedRow extends MultiChildRenderObjectWidget {
 class _AlignedRowParentData extends ContainerBoxParentData<RenderBox> {
   /// 0 = left, 1 = center, 2 = right.
   int side = 0;
+
+  /// Set by [TAlignedRowFill]: takes the free space of its row.
+  bool fill = false;
 
   // Populated during _measure() when the child is a Text widget.
   double? measuredTextWidth;
@@ -134,13 +153,15 @@ class _AlignedRowParentData extends ContainerBoxParentData<RenderBox> {
 
 class _Side extends ParentDataWidget<_AlignedRowParentData> {
   final int side;
-  const _Side({required this.side, required super.child});
+  final bool fill;
+  const _Side({required this.side, this.fill = false, required super.child});
 
   @override
   void applyParentData(RenderObject renderObject) {
     final pd = renderObject.parentData as _AlignedRowParentData;
-    if (pd.side != side) {
+    if (pd.side != side || pd.fill != fill) {
       pd.side = side;
+      pd.fill = fill;
       (renderObject.parent as RenderObject).markNeedsLayout();
     }
   }
@@ -157,6 +178,7 @@ typedef _Child = ({
   RenderBox box,
   Size size,
   int side,
+  bool fill,
   // intrinsic width used for row-building decisions (may differ from size.width
   // when the child is a Text that has been laid out with tight constraints).
   double intrinsicWidth,
@@ -397,14 +419,15 @@ class RenderAlignedRow extends RenderBox
       if (_sandbox != null) _lay(child, loose);
       final childSize = _sandbox != null ? _sizeOf(child) : _dryOrLiveSize(child, loose);
 
-      // Try to get a more accurate intrinsic width for Text children.
-      final textW = _measureTextWidth(child);
-      final intrinsicWidth = textW ?? childSize.width;
+      // Try to get a more accurate intrinsic width for Text children. A fill child counts as no width.
+      final textW = pd.fill ? null : _measureTextWidth(child);
+      final intrinsicWidth = pd.fill ? 0.0 : textW ?? childSize.width;
 
       out.add((
         box: child,
         size: childSize,
         side: pd.side,
+        fill: pd.fill,
         intrinsicWidth: intrinsicWidth,
       ));
       child = pd.nextSibling;
@@ -451,6 +474,10 @@ class RenderAlignedRow extends RenderBox
       return;
     }
 
+    for (final c in items) {
+      _rowOf[c.box] = (y: y, h: rowH);
+    }
+
     final usedW = _rowWidth(items);
 
     if (align == MainAxisAlignment.spaceBetween && items.length > 1) {
@@ -475,6 +502,49 @@ class RenderAlignedRow extends RenderBox
       (c.box.parentData as _AlignedRowParentData).offset = Offset(x, cy);
       x += c.intrinsicWidth + _spacing;
     }
+  }
+
+  /// Row (top and height) each child was placed on by [_placeRow] in the last real flow.
+  final Map<RenderBox, ({double y, double h})> _rowOf = {};
+
+  /// Gives the fill child (see [TAlignedRowFill]) the free space of its row: the right items before
+  /// it move left by that much, and it is laid out at that width in the room they leave.
+  void _layoutFill(List<_Child> children, double maxWidth, bool wrapperMode) {
+    final index = children.indexWhere((c) => c.fill);
+    if (index < 0) return;
+    final fill = children[index];
+    final fillPd = fill.box.parentData as _AlignedRowParentData;
+    final row = _rowOf[fill.box];
+
+    var gap = 0.0;
+    if (row != null && !wrapperMode && !_isLegacyExpanded && fill.side == 2) {
+      final sameRow = children.where((c) => _rowOf[c.box] == row).toList();
+      var leftEdge = 0.0;
+      var rightStart = maxWidth;
+      for (final c in sameRow) {
+        final x = (c.box.parentData as _AlignedRowParentData).offset.dx;
+        if (c.side != 2) {
+          leftEdge = leftEdge > x + c.intrinsicWidth + _spacing ? leftEdge : x + c.intrinsicWidth + _spacing;
+        } else if (x < rightStart) {
+          rightStart = x;
+        }
+      }
+      gap = rightStart - leftEdge > 0 ? rightStart - leftEdge : 0;
+      if (gap > 0) {
+        for (var i = 0; i < index; i++) {
+          final c = children[i];
+          if (c.side != 2 || _rowOf[c.box] != row) continue;
+          final pd = c.box.parentData as _AlignedRowParentData;
+          pd.offset = pd.offset.translate(-gap, 0);
+        }
+      }
+    }
+
+    // Full row height, so the child can align its content within the row (e.g. to its bottom).
+    fill.box.layout(BoxConstraints.tightFor(width: gap, height: row?.h), parentUsesSize: true);
+    final rowY = row?.y ?? fillPd.offset.dy;
+    final rowH = row?.h ?? fill.box.size.height;
+    fillPd.offset = Offset(fillPd.offset.dx - gap, _childY(rowY, rowH, fill.box.size.height));
   }
 
   // ── Greedy row-builder ────────────────────────────────────────────────────
@@ -890,7 +960,8 @@ class RenderAlignedRow extends RenderBox
     final maxWidth = constraints.maxWidth;
     final children = _measure(maxWidth);
 
-    final slotsChildren = _isLegacyExpanded || (_wrapperExpanded && _estimateRows(children, maxWidth) > _threshold(children));
+    final wrapperMode = _estimateRows(children, maxWidth) > _threshold(children);
+    final slotsChildren = _isLegacyExpanded || (_wrapperExpanded && wrapperMode);
     if (!slotsChildren) {
       for (final c in children) {
         c.box.layout(BoxConstraints(maxWidth: maxWidth), parentUsesSize: true);
@@ -899,7 +970,9 @@ class RenderAlignedRow extends RenderBox
 
     final totalHeight = _flow(children, maxWidth, true);
     size = constraints.constrain(Size(maxWidth, totalHeight));
+    _rowOf.clear();
     _flow(children, maxWidth, false);
+    _layoutFill(children, maxWidth, wrapperMode);
   }
 
   @override

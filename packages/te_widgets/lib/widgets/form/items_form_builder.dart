@@ -193,6 +193,17 @@ class _TItemsFormBuilderState<T extends TFormBase> extends State<TItemsFormBuild
         );
   }
 
+  /// Shows a list set from outside (e.g. `prop.value = [...prop.value, item]` through [TItemsFormBuilder.valueNotifier]). Echoes of this
+  /// builder's own edits arrive here too; they hold the very same rows, and are skipped so a row being edited stays open.
+  @override
+  void onExternalValueChanged(List<T>? value) {
+    final items = value ?? <T>[];
+    final local = _listController.localItems;
+    if (items.length == local.length && Iterable<int>.generate(items.length).every((i) => identical(items[i], local[i]))) return;
+    _lastCount = items.length;
+    _listController.updateItems(List<T>.from(items));
+  }
+
   void _update() => widget.onValueChanged?.call(_listController.localItems);
 
   // Rows removed through the table's own delete icon only surface here.

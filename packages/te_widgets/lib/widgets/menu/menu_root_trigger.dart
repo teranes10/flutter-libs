@@ -30,6 +30,9 @@ class TMenuRootTrigger<T extends TMenuItemData<T>> extends StatefulWidget {
   final VoidCallback? onTooltipTap;
   final Widget Function(BuildContext context, VoidCallback close)? builder;
 
+  /// Tap mode: keep the menu open on a press outside it. By default (false) any outside press closes it.
+  final bool persistent;
+
   const TMenuRootTrigger({
     super.key,
     required this.child,
@@ -42,6 +45,7 @@ class TMenuRootTrigger<T extends TMenuItemData<T>> extends StatefulWidget {
     this.onItemTap,
     this.onTooltipTap,
     this.builder,
+    this.persistent = false,
   });
 
   @override
@@ -55,6 +59,13 @@ class _TMenuRootTriggerState<T extends TMenuItemData<T>> extends State<TMenuRoot
   Timer? _hoverTimer;
 
   bool get _useTapOnly => widget.triggerMode == TMenuTriggerMode.tap;
+
+  /// Whether [global] falls on the trigger, whose own tap toggles the menu.
+  bool _isOnTrigger(Offset global) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    return (box.localToGlobal(Offset.zero) & box.size).contains(global);
+  }
 
   List<T> get _visibleItems => widget.items.where((i) => !i.isHiddenIn(context)).toList();
   bool get _hasMenu => _visibleItems.isNotEmpty;
@@ -120,11 +131,16 @@ class _TMenuRootTriggerState<T extends TMenuItemData<T>> extends State<TMenuRoot
           rootId: _rootId,
           child: Stack(
             children: [
-              if (_useTapOnly)
+              if (_useTapOnly && !widget.persistent)
                 Positioned.fill(
-                  child: GestureDetector(
+                  // Raw pointer-down, not a tap recognizer: one would lose the gesture arena to a scrollable or button
+                  // beneath, so outside touches often failed to close. Panels (this one and nested ones, painted above)
+                  // stop the hit test before this layer, so presses inside the menu never reach here.
+                  child: Listener(
                     behavior: HitTestBehavior.translucent,
-                    onTap: () => TMenuOverlayController.hideRoot(_rootId),
+                    onPointerDown: (event) {
+                      if (!_isOnTrigger(event.position)) TMenuOverlayController.hideRoot(_rootId);
+                    },
                   ),
                 ),
               CustomSingleChildLayout(
