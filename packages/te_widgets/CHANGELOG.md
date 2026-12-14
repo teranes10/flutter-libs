@@ -1,3 +1,7 @@
+## 4.8.4
+
+ - **FIX**(te_widgets): floating glass mobile bottom bar with profile and shortcut items, draggable modals and popovers, crud table saved filter chips, glass alert/popover/modal polish, dark default theme. ([0405df9f](https://github.com/teranes10/flutter-libs/commit/0405df9fa4fc5cb933ee791f85486623f4e105a5))
+
 ## 4.8.3
 
  - **FIX**(te_widgets): crud table keeps loading for items: null, section forms rebuild on their structure changes, modals over a web map. ([06f7d606](https://github.com/teranes10/flutter-libs/commit/06f7d606cc9d63f6007785f1710a0314752dd02f))

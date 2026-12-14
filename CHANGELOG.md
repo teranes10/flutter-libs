@@ -3,6 +3,38 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-15
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`te_widgets` - `v4.8.4`](#te_widgets---v484)
+ - [`te_editor` - `v3.5.9`](#te_editor---v359)
+ - [`te_map` - `v4.1.13`](#te_map---v4113)
+ - [`te_scanner` - `v3.2.21`](#te_scanner---v3221)
+
+Packages with dependency updates only:
+
+> Packages listed below depend on other packages in this workspace that have had changes. Their versions have been incremented to bump the minimum dependency versions of the packages they depend upon in this project.
+
+ - `te_editor` - `v3.5.9`
+ - `te_map` - `v4.1.13`
+ - `te_scanner` - `v3.2.21`
+
+---
+
+#### `te_widgets` - `v4.8.4`
+
+ - **FIX**(te_widgets): floating glass mobile bottom bar with profile and shortcut items, draggable modals and popovers, crud table saved filter chips, glass alert/popover/modal polish, dark default theme. ([0405df9f](https://github.com/teranes10/flutter-libs/commit/0405df9fa4fc5cb933ee791f85486623f4e105a5))
+
+
 ## 2026-12-12
 
 ### Changes
