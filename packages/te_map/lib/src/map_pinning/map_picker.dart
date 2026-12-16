@@ -45,15 +45,43 @@ Future<TMapPickerResult?> showTMapPicker(
   BuildContext context, {
   required TMapPickerController controller,
   required TMapPickerConfig config,
+
+  /// The picker disposes [controller] once it has left the screen. The returned future completes earlier, when the close animation
+  /// starts and the search fields still use the controller, so a caller must not dispose it on completion.
+  bool disposeController = false,
 }) {
   return TModalService.showAdaptive<TMapPickerResult>(
     context,
-    (modal) => _PickerBody(controller: controller, config: config, onDone: modal.close, onCancel: modal.close),
+    (modal) {
+      final body = _PickerBody(controller: controller, config: config, onDone: modal.close, onCancel: modal.close);
+      return disposeController ? _ControllerOwner(controller: controller, child: body) : body;
+    },
     title: config.title.isEmpty ? 'Choose location' : config.title,
     width: 960,
     // the Google map is a platform view: on the web it must get the pointer events itself (see TModalService.show)
     hostsPlatformView: TMapConfig.usesGoogleMap,
   );
+}
+
+class _ControllerOwner extends StatefulWidget {
+  final TMapPickerController controller;
+  final Widget child;
+
+  const _ControllerOwner({required this.controller, required this.child});
+
+  @override
+  State<_ControllerOwner> createState() => _ControllerOwnerState();
+}
+
+class _ControllerOwnerState extends State<_ControllerOwner> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _PickerBody extends StatelessWidget {

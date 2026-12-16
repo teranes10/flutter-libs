@@ -74,6 +74,36 @@ void main() {
       expect(find.text('New address'), findsOneWidget); // the picker's title
     });
 
+    testWidgets('The search field survives a rebuild while the closed picker animates out', (tester) async {
+      tester.view.physicalSize = const Size(1600, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TMapPinning(
+              label: 'New address',
+              builder: (context, open) => TextButton(onPressed: open, child: const Text('Add new place')),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Add new place'));
+      await tester.pumpAndSettle();
+
+      final field = find.byType(TextField);
+      expect(field, findsOneWidget);
+      Navigator.of(tester.element(field)).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(field, findsOneWidget, reason: 'still on screen for the close animation');
+      tester.element(field).markNeedsBuild();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+    });
+
     testWidgets('Two points mode renders two read-only fields in one container', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -254,7 +284,7 @@ void suggestionTests() {
   group('rememberPlaces: false', () {
     testWidgets('no saved / recent, no Save; the current location floats over the map; nothing recorded on the device', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.physicalSize = const Size(1600, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       TMapPickerResult? done;

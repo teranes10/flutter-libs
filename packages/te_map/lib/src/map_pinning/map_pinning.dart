@@ -208,6 +208,7 @@ class _TMapPinningState extends State<TMapPinning> {
     final result = await showTMapPicker(
       context,
       controller: controller,
+      disposeController: true,
       config: TMapPickerConfig(
         title: widget.label,
         googleMapApiKey: widget.googleMapApiKey,
@@ -218,7 +219,6 @@ class _TMapPinningState extends State<TMapPinning> {
         toPlaceholder: widget.toPlaceholder,
       ),
     );
-    controller.dispose();
     widget.onHide?.call();
     if (result != null && mounted) _apply(result);
   }
