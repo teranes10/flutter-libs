@@ -1,3 +1,7 @@
+## 4.8.5
+
+ - **FIX**(te_widgets): typed date and date-time input with the picker on the calendar icon, opt-in form draft persistence. ([4e48f3c4](https://github.com/teranes10/flutter-libs/commit/4e48f3c461142fe26592305e13cf01e0246fa5bf))
+
 ## 4.8.4
 
  - **FIX**(te_widgets): floating glass mobile bottom bar with profile and shortcut items, draggable modals and popovers, crud table saved filter chips, glass alert/popover/modal polish, dark default theme. ([0405df9f](https://github.com/teranes10/flutter-libs/commit/0405df9fa4fc5cb933ee791f85486623f4e105a5))

@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-17
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`te_widgets` - `v4.8.5`](#te_widgets---v485)
+
+---
+
+#### `te_widgets` - `v4.8.5`
+
+ - **FIX**(te_widgets): typed date and date-time input with the picker on the calendar icon, opt-in form draft persistence. ([4e48f3c4](https://github.com/teranes10/flutter-libs/commit/4e48f3c461142fe26592305e13cf01e0246fa5bf))
+
+
 ## 2026-12-15
 
 ### Changes
