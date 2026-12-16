@@ -40,7 +40,12 @@ class TDateTimePicker extends StatefulWidget
   @override
   final String? label, tag, helperText, placeholder, info;
   @override
-  final bool isRequired, disabled, autoFocus, readOnly;
+  final bool isRequired, disabled, autoFocus;
+
+  /// Picker only: the text cannot be typed into and a tap anywhere on the field opens the picker. Off by default (the value is typed as
+  /// DD/MM/YYYY HH:MM and the icon opens the picker); always on with a custom [format].
+  @override
+  final bool readOnly;
   @override
   final bool clearable;
   @override
@@ -86,7 +91,7 @@ class TDateTimePicker extends StatefulWidget
     this.isRequired = false,
     this.disabled = false,
     this.autoFocus = false,
-    this.readOnly = true,
+    bool readOnly = false,
     this.clearable = false,
     this.theme,
     this.onTap,
@@ -102,7 +107,7 @@ class TDateTimePicker extends StatefulWidget
     this.firstDate,
     this.lastDate,
     this.format,
-  });
+  }) : readOnly = readOnly || format != null;
 
   @override
   State<TDateTimePicker> createState() => _TDateTimePickerState();
@@ -115,7 +120,17 @@ class _TDateTimePickerState extends State<TDateTimePicker>
         TTextFieldStateMixin<TDateTimePicker>,
         TInputValueStateMixin<DateTime, TDateTimePicker>,
         TInputValidationStateMixin<DateTime, TDateTimePicker>,
+        TTypedDateStateMixin<TDateTimePicker>,
         TPopupStateMixin<TDateTimePicker> {
+  @override
+  TDateTimeFormatType get formatType => TDateTimeFormatType.dateTime;
+
+  @override
+  DateTime? get firstTypedDate => widget.firstDate;
+
+  @override
+  DateTime? get lastTypedDate => widget.lastDate;
+
   late DateFormat dateFormat;
 
   int _currentTabIndex = 0;
@@ -132,7 +147,7 @@ class _TDateTimePickerState extends State<TDateTimePicker>
   void onExternalValueChanged(DateTime? value) {
     super.onExternalValueChanged(value);
     if (currentValue != null) {
-      textController.text = dateFormat.format(currentValue!);
+      textController.text = displayText(currentValue, dateFormat.format);
       _selectedDate = DateTime(currentValue!.year, currentValue!.month, currentValue!.day);
       _selectedTime = TimeOfDay.fromDateTime(currentValue!);
     } else {
@@ -174,7 +189,8 @@ class _TDateTimePickerState extends State<TDateTimePicker>
 
       notifyValueChanged(composedDateTime);
       setState(() {
-        textController.text = dateFormat.format(composedDateTime);
+        textController.text = displayText(composedDateTime, dateFormat.format);
+        errorsNotifier.value = [];
       });
     } else {
       notifyValueChanged(null);
@@ -182,6 +198,12 @@ class _TDateTimePickerState extends State<TDateTimePicker>
         textController.text = "";
       });
     }
+  }
+
+  @override
+  void onTyped(DateTime? value) {
+    _selectedDate = value == null ? null : DateUtils.dateOnly(value);
+    _selectedTime = value == null ? null : TimeOfDay.fromDateTime(value);
   }
 
   void _onTabChanged(int index) {
@@ -292,9 +314,8 @@ class _TDateTimePickerState extends State<TDateTimePicker>
   @override
   Widget build(BuildContext context) {
     return buildWithDropdownTarget(
-      child: buildTextField(
-        hasValue: currentValue != null,
-        beforePreWidget: TIcon.raw(HugeIcons.strokeRoundedDateTime,
+      child: buildDateField(
+        icon: TIcon.raw(HugeIcons.strokeRoundedDateTime,
             size: 16,
             color: colors.onSurfaceVariant,
             onTap: widget.disabled
@@ -313,7 +334,7 @@ class _TDateTimePickerState extends State<TDateTimePicker>
           });
           notifyValueChanged(null);
         },
-        onTap: () {
+        onOpen: () {
           setState(() {
             _currentTabIndex = 0;
           });

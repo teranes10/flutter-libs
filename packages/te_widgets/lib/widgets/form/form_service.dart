@@ -126,15 +126,16 @@ class _TFormContentState<T extends TFormBase> extends State<_TFormContent<T>> {
     super.dispose();
   }
 
-  Future<void> _handleSave() async {
+  Future<void> _handleSave(Future<void> Function() clearDraft) async {
     setState(() {
       _isLoading = true;
     });
 
     try {
       final shouldSave = await widget.input.onSave(context);
-      if (shouldSave && mounted) {
-        widget.onClose(widget.input);
+      if (shouldSave) {
+        await clearDraft();
+        if (mounted) widget.onClose(widget.input);
       }
     } catch (e) {
       if (mounted) {
@@ -150,7 +151,9 @@ class _TFormContentState<T extends TFormBase> extends State<_TFormContent<T>> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TFormDraftScope(form: widget.input, controller: _formController, builder: _buildForm);
+
+  Widget _buildForm(BuildContext context, Future<void> Function() clearDraft) {
     final form = TFormBuilder(input: widget.input, controller: _formController);
     final formWidget = context.isMobilePlatform
         ? InteractiveViewer(
@@ -174,8 +177,11 @@ class _TFormContentState<T extends TFormBase> extends State<_TFormContent<T>> {
               controller: _formController,
               form: widget.input,
               loading: _isLoading,
-              onCancel: () => widget.onClose(null),
-              onSave: _handleSave,
+              onCancel: () {
+                clearDraft();
+                widget.onClose(null);
+              },
+              onSave: () => _handleSave(clearDraft),
             ),
           )
         ],

@@ -45,6 +45,20 @@ abstract class TFormBase {
   /// Whether to persist form type selection across sessions.
   bool get persistFormType => true;
 
+  /// Whether unsaved values are kept in local storage until Save or Cancel, so a closed form or a page refresh continues
+  /// where it was left. Off by default; a form turning it on implements [toDraft] and [restoreDraft] and has a [draftKey].
+  bool get persistDraft => false;
+
+  /// Storage identifier of the draft. Make it unique to what is being edited (e.g. include the record id, and the user id
+  /// when a browser can be shared).
+  String? get draftKey => storageKey;
+
+  /// The form's current values as JSON-encodable data (see [persistDraft]).
+  Map<String, dynamic> toDraft() => const {};
+
+  /// Puts the values of a [toDraft] back. Called before the fields are built. Throwing discards the draft.
+  void restoreDraft(Map<String, dynamic> draft) {}
+
   /// Optional footer widget to display at the bottom of the form.
   ///
   /// Can be used to display additional information, warnings, summary statistics,

@@ -52,7 +52,12 @@ class TDatePicker extends StatefulWidget
   @override
   final String? label, tag, helperText, placeholder, info;
   @override
-  final bool isRequired, disabled, autoFocus, readOnly;
+  final bool isRequired, disabled, autoFocus;
+
+  /// Picker only: the text cannot be typed into and a tap anywhere on the field opens the picker. Off by default (the value is typed as
+  /// DD/MM/YYYY and the icon opens the picker); always on with a custom [format].
+  @override
+  final bool readOnly;
   @override
   final bool clearable;
   @override
@@ -100,7 +105,7 @@ class TDatePicker extends StatefulWidget
     this.isRequired = false,
     this.disabled = false,
     this.autoFocus = false,
-    this.readOnly = true,
+    bool readOnly = false,
     this.clearable = false,
     this.theme,
     this.onTap,
@@ -116,7 +121,7 @@ class TDatePicker extends StatefulWidget
     this.firstDate,
     this.lastDate,
     this.format,
-  });
+  }) : readOnly = readOnly || format != null;
 
   @override
   State<TDatePicker> createState() => _TDatePickerState();
@@ -129,7 +134,17 @@ class _TDatePickerState extends State<TDatePicker>
         TTextFieldStateMixin<TDatePicker>,
         TInputValueStateMixin<DateTime, TDatePicker>,
         TInputValidationStateMixin<DateTime, TDatePicker>,
+        TTypedDateStateMixin<TDatePicker>,
         TPopupStateMixin<TDatePicker> {
+  @override
+  TDateTimeFormatType get formatType => TDateTimeFormatType.date;
+
+  @override
+  DateTime? get firstTypedDate => widget.firstDate;
+
+  @override
+  DateTime? get lastTypedDate => widget.lastDate;
+
   late DateFormat dateFormat;
 
   @override
@@ -141,13 +156,14 @@ class _TDatePickerState extends State<TDatePicker>
   @override
   void onExternalValueChanged(DateTime? value) {
     super.onExternalValueChanged(value);
-    textController.text = currentValue != null ? dateFormat.format(currentValue!) : '';
+    textController.text = displayText(currentValue, dateFormat.format);
   }
 
   void _onDateSelected(DateTime? date) {
     notifyValueChanged(date);
     setState(() {
-      textController.text = date != null ? dateFormat.format(date) : '';
+      textController.text = displayText(date, dateFormat.format);
+      errorsNotifier.value = [];
     });
 
     hidePopup();
@@ -175,9 +191,8 @@ class _TDatePickerState extends State<TDatePicker>
   @override
   Widget build(BuildContext context) {
     return buildWithDropdownTarget(
-      child: buildTextField(
-        hasValue: currentValue != null,
-        beforePreWidget: TIcon.raw(HugeIcons.strokeRoundedCalendar04,
+      child: buildDateField(
+        icon: TIcon.raw(HugeIcons.strokeRoundedCalendar04,
             size: 16,
             color: colors.onSurfaceVariant,
             onTap: widget.disabled ? null : () => showPopup(context),
@@ -186,7 +201,7 @@ class _TDatePickerState extends State<TDatePicker>
         onClear: () {
           _onDateSelected(null);
         },
-        onTap: () {
+        onOpen: () {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             showPopup(context);
           });

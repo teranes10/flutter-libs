@@ -126,7 +126,7 @@ class _TDateTimeTextFieldState<T extends String?> extends State<TDateTimeTextFie
   @override
   TextEditingController buildTextController() {
     final initialRaw = widget.valueNotifier?.value ?? widget.value;
-    return _TDateTimeEditingController(
+    return TDateTimeEditingController(
       formatType: widget.formatType,
       text: widget.formatType.format(initialRaw),
     );
@@ -167,10 +167,11 @@ class _TDateTimeTextFieldState<T extends String?> extends State<TDateTimeTextFie
   String? get placeholder => widget.placeholder ?? widget.formatType.placeholder;
 }
 
-class _TDateTimeEditingController extends TextEditingController {
+/// Text of a masked date/time field, with the parts not typed yet dimmed.
+class TDateTimeEditingController extends TextEditingController {
   final TDateTimeFormatType formatType;
 
-  _TDateTimeEditingController({
+  TDateTimeEditingController({
     required this.formatType,
     super.text,
   });

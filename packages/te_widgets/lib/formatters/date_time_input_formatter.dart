@@ -23,6 +23,16 @@ enum TDateTimeFormatType {
 
   /// Formats an input value (e.g. ISO string, DateTime, or raw digits) into this format.
   String format(Object? input) => TDateTimeInputFormatter.format(input, this);
+
+  /// The date in [text] when it is completely typed and exists (not 31/02); null otherwise, and always for [time].
+  DateTime? parse(String text) {
+    if (this == TDateTimeFormatType.time) return null;
+    final m = RegExp(this == date ? r'^(\d{2})/(\d{2})/(\d{4})$' : r'^(\d{2})/(\d{2})/(\d{4}) (\d{2}):(\d{2})$').firstMatch(text);
+    if (m == null) return null;
+    int part(int i) => i <= m.groupCount ? int.parse(m.group(i)!) : 0;
+    final result = DateTime(part(3), part(2), part(1), part(4), part(5));
+    return format(result) == text ? result : null;
+  }
 }
 
 class TDateTimeInputFormatter extends TextInputFormatter {

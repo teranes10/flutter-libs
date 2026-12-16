@@ -29,7 +29,8 @@ Widget _app(ValueChanged<DateTime?> onChanged) => MaterialApp(
 Finder get _dial => find.byWidgetPredicate((w) => w is GestureDetector && w.onTapUp != null && w.onPanStart != null);
 
 Future<void> _open(WidgetTester tester) async {
-  await tester.tap(find.text('Dec 11, 2026 06:34 PM'));
+  expect(find.text('11/12/2026 18:34'), findsOneWidget);
+  await tester.tap(find.byWidgetPredicate((w) => w is TIcon && w.semanticLabel == 'Open date and time picker'));
   await tester.pumpAndSettle();
 }
 

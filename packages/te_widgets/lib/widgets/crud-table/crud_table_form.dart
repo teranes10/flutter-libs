@@ -93,7 +93,7 @@ class _TCrudInlineFormState<T, K, F extends TFormBase> extends State<_TCrudInlin
     });
   }
 
-  Future<void> _handleSave() async {
+  Future<void> _handleSave(Future<void> Function() clearDraft) async {
     setState(() {
       _isLoading = true;
       _serverError = null;
@@ -104,7 +104,7 @@ class _TCrudInlineFormState<T, K, F extends TFormBase> extends State<_TCrudInlin
       if (!shouldSave || !mounted) {
         return;
       }
-      await widget.onSave(context, _form);
+      if (await widget.onSave(context, _form)) await clearDraft();
     } catch (e) {
       if (mounted) {
         final err = TError.from(e);
@@ -124,7 +124,9 @@ class _TCrudInlineFormState<T, K, F extends TFormBase> extends State<_TCrudInlin
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TFormDraftScope(form: _form, controller: _formController, builder: _buildForm);
+
+  Widget _buildForm(BuildContext context, Future<void> Function() clearDraft) {
     final form = TFormBuilder(input: _form, controller: _formController);
 
     return Column(
@@ -154,8 +156,11 @@ class _TCrudInlineFormState<T, K, F extends TFormBase> extends State<_TCrudInlin
             controller: _formController,
             form: _form,
             loading: _isLoading,
-            onCancel: widget.onCancel,
-            onSave: _handleSave,
+            onCancel: () {
+              clearDraft();
+              widget.onCancel();
+            },
+            onSave: () => _handleSave(clearDraft),
           ),
         )
       ],
